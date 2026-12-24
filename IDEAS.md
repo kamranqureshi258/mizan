@@ -31,6 +31,6 @@ prototype and its limitations.
 
 ## Verification backlog
 
-- Docker Compose deployment remains unverified. Docker was unavailable at
-  v0.1.0 close-out. Verify container startup and volume persistence before
-  claiming a tested deployment.
+- Docker build, HTTP routes and restart persistence passed locally on
+  2026-12-24. Concurrent Compose startup produced a container-name conflict.
+- Verify a coordinated deployment procedure if concurrent startup is needed.

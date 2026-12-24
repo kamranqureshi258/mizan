@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 import os
 from pathlib import Path
 from fastapi import Depends, FastAPI, HTTPException
@@ -9,11 +10,18 @@ from api.import_router import router as import_router
 from api.positions_router import router as positions_router
 from api.portfolio_router import router as portfolio_router
 from api.whatif_router import router as whatif_router
-from db.models import get_db
+from db.models import Base, engine, get_db
 
 APP_VERSION = "0.1.0"
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Base.metadata.create_all(engine)
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     openapi_url=None if os.getenv("ENV") == "prod" else "/openapi.json",
     docs_url=None if os.getenv("ENV") == "prod" else "/docs",
 )

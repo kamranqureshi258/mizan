@@ -11,8 +11,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends util-linux \
 RUN useradd -u 10001 -m app && mkdir -p /data && chown 10001 /data
 WORKDIR /app
 COPY pyproject.toml ./
+COPY api/ ./api/
+COPY core/ ./core/
+COPY db/ ./db/
+COPY providers/ ./providers/
 RUN pip install --no-cache-dir -e .
-COPY api/ core/ db/ providers/ ./
 COPY --from=web /app/web/dist ./dist
 USER 10001
 ENV PYTHONDONTWRITEBYTECODE=1

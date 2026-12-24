@@ -99,23 +99,26 @@ contracts and does not establish end-to-end numerical correctness.
 
 ## Docker
 
-The repository includes a Dockerfile and Compose configuration. Docker deployment has not been verified locally. The Dockerfile and Compose
-configuration are included. Verification is tracked in `IDEAS.md`.
-
 ```sh
 docker compose up --build -d
 ```
 
-Compose maps port 8000 to localhost and defines a named data volume.
-Container startup and database initialization still need verification.
+On 2026-12-24, the image built and the local container served health (200),
+the ledger placeholder (200), and positions (200 JSON). A temporary test
+position survived restart and was removed after verification. Two simultaneous
+Compose startup commands produced a container-name conflict in one command.
+Parallel startup is therefore not verified as safe.
+
+Compose maps port 8000 to localhost and uses a named data volume. The app
+creates missing tables at startup. See `IDEAS.md` for remaining verification.
 
 ## Current limitations
 
 - The web page is a placeholder. The React frontend is not implemented.
 - The portfolio endpoint is a stub. Provider integrations and FX conversion
   are incomplete.
-- New databases require explicit initialization. There is no migration
-  framework yet.
+- Startup creates missing tables. Existing schema changes require a migration
+  strategy, which is not implemented yet.
 - Derivations do not currently include source provenance or trust levels.
 - Corporate actions and holding-period calculations are not modeled.
 - The tool does not issue religious rulings.
