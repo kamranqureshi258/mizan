@@ -1,0 +1,71 @@
+from decimal import Decimal
+from fastapi import APIRouter, Depends, HTTPException, Response
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.orm import Session
+
+from api.schemas import Money, Ratio
+from core.portfolio import compute_portfolio
+from db.models import AuditModel, SnapshotModel, get_db
+from db.util import utcnow
+
+router = APIRouter(prefix="/api/whatif", tags=["whatif"])
+
+
+class WhatIfRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    gold_price_per_gram: Money | None = Field(None, ge=10, le=1000)
+    fx_rates: dict[str, Ratio] | None = None
+    ruleset: str = "aaoifi_long_term"
+
+
+class WhatIfResponse(BaseModel):
+    nisab_before: Money
+    nisab_after: Money
+    below_nisab_before: bool
+    below_nisab_after: bool
+    nisab_threshold_crossed: bool
+    zakat_before: Money
+    zakat_after: Money
+    zakat_delta: Money
+    affected_position_ids: list[str]
+
+
+@router.post("/preview", response_model=WhatIfResponse)
+async def preview(req: WhatIfRequest, response: Response,
+                  db: Session = Depends(get_db)):
+    response.headers["Cache-Control"] = "no-store"
+    if req.fx_rates:
+        for k, v in req.fx_rates.items():
+            if not (Decimal("0.01") <= v <= Decimal("100")):
+                raise HTTPException(422, detail={"code": "fx_out_of_bounds",
+                                                  "field": k, "value": str(v)})
+    base = compute_portfolio(db, req.ruleset)
+    alt = compute_portfolio(db, req.ruleset,
+                            gold_override=req.gold_price_per_gram,
+                            fx_override=req.fx_rates)
+    return WhatIfResponse(
+        nisab_before=base.nisab, nisab_after=alt.nisab,
+        below_nisab_before=base.below_nisab, below_nisab_after=alt.below_nisab,
+        nisab_threshold_crossed=base.below_nisab != alt.below_nisab,
+        zakat_before=base.zakat, zakat_after=alt.zakat,
+        zakat_delta=alt.zakat - base.zakat,
+        affected_position_ids=[p.id for p in alt.positions if p.changed],
+    )
+
+
+@router.post("/apply")
+async def apply(req: WhatIfRequest, db: Session = Depends(get_db)):
+    snap = db.query(SnapshotModel).order_by(SnapshotModel.as_of.desc()).first()
+    if not snap:
+        raise HTTPException(404, detail={"code": "no_snapshot"})
+    old = {"gold": snap.gold_price_per_gram, "fx": dict(snap.fx_rates or {})}
+    if req.gold_price_per_gram is not None:
+        snap.gold_price_per_gram = str(req.gold_price_per_gram)
+    if req.fx_rates:
+        snap.fx_rates = {**(snap.fx_rates or {}),
+                         **{k: str(v) for k, v in req.fx_rates.items()}}
+    db.add(AuditModel(actor="user", field="snapshot.apply", old=old,
+                      new={"gold": snap.gold_price_per_gram, "fx": snap.fx_rates},
+                      at=utcnow()))
+    db.commit()
+    return {"snapshot_id": snap.id}

@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+node_modules/
+local-*.txt
+*.log

@@ -1,0 +1,70 @@
+import os
+from pathlib import Path
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
+
+from api.import_router import router as import_router
+from api.positions_router import router as positions_router
+from api.portfolio_router import router as portfolio_router
+from api.whatif_router import router as whatif_router
+from db.models import get_db
+
+APP_VERSION = "0.1.0"
+
+app = FastAPI(
+    openapi_url=None if os.getenv("ENV") == "prod" else "/openapi.json",
+    docs_url=None if os.getenv("ENV") == "prod" else "/docs",
+)
+
+app.include_router(import_router)
+app.include_router(positions_router)
+app.include_router(portfolio_router)
+app.include_router(whatif_router)
+
+
+@app.get("/api/health")
+async def health(db=Depends(get_db)):
+    try:
+        db.execute(text("SELECT 1"))
+    except Exception:
+        raise HTTPException(503, detail={"code": "db_unavailable"})
+    return {"status": "ok", "db": "ok", "version": APP_VERSION}
+
+
+for assets in (Path("dist/assets"), Path("web/dist/assets")):
+    if assets.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(assets)), name="assets")
+        break
+
+
+@app.get("/favicon.ico")
+async def favicon():
+    if Path("dist/favicon.ico").is_file():
+        return FileResponse("dist/favicon.ico", media_type="image/x-icon")
+    raise HTTPException(404)
+
+
+@app.get("/robots.txt")
+async def robots():
+    if Path("dist/robots.txt").is_file():
+        return FileResponse("dist/robots.txt", media_type="text/plain")
+    raise HTTPException(404)
+
+
+def _dist_index() -> Path | None:
+    for p in (Path("dist/index.html"), Path("web/dist/index.html")):
+        if p.is_file():
+            return p
+    return None
+
+
+@app.get("/{full_path:path}")
+async def spa(full_path: str):
+    if full_path.startswith(("api/", "docs", "openapi.json", "redoc")):
+        raise HTTPException(404)
+    index = _dist_index()
+    if index is None:
+        raise HTTPException(404, detail={"code": "frontend_not_built"})
+    return FileResponse(index, headers={"Cache-Control": "no-cache"})
