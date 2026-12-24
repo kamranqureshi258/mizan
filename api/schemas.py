@@ -106,7 +106,7 @@ class PurificationDerivation(BaseModel):
     terms: list[EquationTerm]
     operator: str = "×"
     result: Money | None = None
-    currency: str = "USD"
+    currency: str
     formula_text: str = Field(max_length=500)
 
 
@@ -117,7 +117,7 @@ class ZakatDerivation(BaseModel):
     base_result: Money | None = None
     rate: Ratio = Decimal("0.025")
     result: Money | None = None
-    currency: str = "USD"
+    currency: str
     formula_text: str = Field(max_length=500)
 
 
@@ -125,7 +125,7 @@ class PositionBase(BaseModel):
     model_config = ConfigDict(extra="forbid")
     ticker: str = Field(min_length=1, max_length=10, pattern=r"^[A-Z0-9.\-]+$")
     shares: Decimal = Field(ge=0, allow_inf_nan=False)
-    currency: str = "USD"
+    currency: str = Field(min_length=3, max_length=3)
     cost_basis: Money | None = None
 
     @model_validator(mode="after")

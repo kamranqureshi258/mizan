@@ -50,7 +50,7 @@ def test_version_conflict_409(client, seed_pos_001):
     assert r2.status_code == 409
 
 
-def test_whatif_nisab_crossing(client, seed_portfolio_8000):
+def test_whatif_nisab_crossing(client, seed_portfolio_8000, gold_snapshot):
     r = client.post("/api/whatif/preview",
                     json={"gold_price_per_gram": "200",
                           "ruleset": "aaoifi_long_term"})
@@ -60,7 +60,7 @@ def test_whatif_nisab_crossing(client, seed_portfolio_8000):
     assert j["zakat_before"] != j["zakat_after"]
 
 
-def test_whatif_no_store(client, seed_portfolio_8000):
+def test_whatif_no_store(client, seed_portfolio_8000, gold_snapshot):
     r = client.post("/api/whatif/preview",
                     json={"ruleset": "aaoifi_long_term"})
     assert r.status_code == 200

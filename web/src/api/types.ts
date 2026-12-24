@@ -3,15 +3,15 @@ export interface Position {
   ticker: string;
   shares: string;
   price: string | null;
+  currency: string;
   version: number;
 }
 
-export interface Term {
+export type Term = {
   label: string;
   value: string;
-  unit: "money" | "ratio" | "shares" | "percent";
-  currency?: string;
-}
+} & ({ unit: "money"; currency: string } |
+     { unit: "ratio" | "shares" | "percent"; currency?: never });
 
 export interface Derivation {
   position_id: string;
@@ -22,8 +22,9 @@ export interface Derivation {
     base_result: string;
     rate: string;
     currency: string;
-    portfolio_nisab_status: "above" | "below";
-    portfolio_zakat_due: string;
+    portfolio_nisab_status: "above" | "below" | "unknown";
+    portfolio_nisab_reason: string | null;
+    portfolio_zakat_due: string | null;
   };
 }
 

@@ -14,7 +14,7 @@ class Position(Base):
     id: Mapped[str] = mapped_column(String(26), primary_key=True)
     ticker: Mapped[str] = mapped_column(String(10), index=True)
     shares: Mapped[str] = mapped_column(String(32))
-    currency: Mapped[str] = mapped_column(String(3), default="USD")
+    currency: Mapped[str] = mapped_column(String(3))
     price: Mapped[str | None] = mapped_column(String(32), nullable=True)
     dividend: Mapped[str | None] = mapped_column(String(32), nullable=True)
     ratio: Mapped[str | None] = mapped_column(String(32), nullable=True)

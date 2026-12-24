@@ -11,6 +11,7 @@ from sqlalchemy.pool import StaticPool
 
 from api.main import app as _app
 from db.models import Base, Position as PositionModel, get_db
+from db.models import SnapshotModel
 
 
 @pytest.fixture(scope="function")
@@ -89,6 +90,17 @@ def seed_portfolio_8000(db_session):
     db_session.add_all(rows)
     db_session.commit()
     return rows
+
+
+@pytest.fixture
+def gold_snapshot(db_session):
+    snapshot = SnapshotModel(
+        id="snapshot_test", as_of="2025-01-01",
+        gold_price_per_gram="85", fx_rates={}, ruleset="aaoifi_long_term",
+    )
+    db_session.add(snapshot)
+    db_session.commit()
+    return snapshot
 
 
 @pytest.fixture

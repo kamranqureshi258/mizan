@@ -12,9 +12,10 @@ The API stores positions and returns calculation terms and results through
 `GET /api/positions/{id}/derivation`. The what-if preview compares portfolio
 nisab and zakat under default and proposed gold prices.
 
-The current prototype can treat missing calculation inputs as zero. Review
-inputs and results before relying on any figure. Independent gate reporting
-and fail-closed behavior are not fully implemented.
+Portfolio nisab requires a gold-price snapshot. Without one, the derivation
+reports an unknown portfolio status. Position components can still treat
+missing inputs as zero. Review inputs and results before relying on any figure.
+Independent gate reporting is not fully implemented.
 
 ## Design notes
 
@@ -41,6 +42,31 @@ On macOS or Linux use `.venv/bin/python` in place of the Windows interpreter
 path. The database defaults to `./ledger.db` relative to the working directory.
 Set `DATABASE_URL` to use another SQLite location. Initialize each new
 database before serving requests.
+
+Imports require an explicit currency. For a what-if comparison, create a
+snapshot with the current gold price per gram in the portfolio's currency.
+The prototype has no snapshot creation endpoint. After initializing the
+database, use a Python shell to enter a verified price:
+
+```python
+from datetime import date
+from decimal import Decimal
+from uuid import uuid4
+from db.models import SessionLocal, Snapshot
+
+gold = Decimal(input("Gold price per gram in portfolio currency: "))
+if not gold.is_finite() or gold <= 0:
+    raise ValueError("Gold price must be positive and finite")
+with SessionLocal() as db:
+    db.add(Snapshot(id=uuid4().hex[:26], as_of=date.today().isoformat(),
+                    gold_price_per_gram=str(gold), fx_rates={},
+                    ruleset="aaoifi_long_term"))
+    db.commit()
+```
+
+The calculation assumptions default to `NISAB_GRAMS_GOLD=85` and
+`ZAKAT_RATE=0.025`. These can be set in the process environment before
+startup. Review the assumptions with a qualified advisor.
 
 Open <http://127.0.0.1:8000/docs> for the API documentation in dev mode.
 
@@ -114,7 +140,7 @@ and the zakat amounts and delta.
 .\.venv\Scripts\python.exe -m pytest tests/test_contract.py -q
 ```
 
-The latest local run passed all 13 tests. It reported a Starlette TestClient
+The latest local run passed all 22 tests. It reported a Starlette TestClient
 deprecation warning and a pytest-asyncio configuration warning. The suite
 uses in-memory SQLite and mocked provider responses. It checks selected API
 contracts and does not establish end-to-end numerical correctness.
@@ -143,6 +169,8 @@ creates missing tables at startup. See `IDEAS.md` for remaining verification.
   provenance chips remain deferred in `IDEAS.md`.
 - The portfolio endpoint is a stub. Provider integrations and FX conversion
   are incomplete.
+- What-if previews require a snapshot baseline and an explicit ruleset.
+  Mixed-currency portfolios are unsupported.
 - Startup creates missing tables. Existing schema changes require a migration
   strategy, which is not implemented yet.
 - Derivations do not currently include source provenance or trust levels.

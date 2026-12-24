@@ -10,7 +10,7 @@ function renderTerm(term: Term): string {
   }
 }
 
-export function EquationRenderer({ terms, result, currency = "USD" }: {
+export function EquationRenderer({ terms, result, currency }: {
   terms: Term[];
   result: string | null;
   currency?: string;

@@ -39,7 +39,7 @@ export function PositionEditForm({ position }: { position: Position }) {
       }
       mutation.mutate();
     }}>
-      <label htmlFor="edit-price">Position price <span className="field-unit">USD</span></label>
+      <label htmlFor="edit-price">Position price <span className="field-unit">{position.currency}</span></label>
       <div className="input-row">
         <input id="edit-price" value={price} onChange={(event) => {
           setPrice(event.target.value); setMessage(null); setError(null);

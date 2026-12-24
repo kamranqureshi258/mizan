@@ -2,8 +2,9 @@ import Decimal from "decimal.js";
 
 Decimal.set({ rounding: Decimal.ROUND_HALF_UP, precision: 28 });
 
-export function formatMoney(value: string | null, currency = "USD"): string {
+export function formatMoney(value: string | null, currency: string | undefined): string {
   if (value == null) return "—";
+  if (!currency) return value + " (currency missing)";
   const symbol = currency === "USD" ? "$" : currency + " ";
   const fixed = new Decimal(value).toFixed(2);
   const [whole = "0", fraction = "00"] = fixed.split(".");

@@ -1,12 +1,14 @@
-from decimal import Decimal
+from decimal import Decimal, DecimalException
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from api.schemas import PositionPatch
+from core.portfolio import compute_portfolio, InsufficientData
+from core.settings import ZAKAT_RATE
 from core.portfolio import compute_portfolio
 from core.purification_engine import compute_purification
 from core.zakat_engine import compute_zakat
-from db.models import Position, get_db
+from db.models import Position, SnapshotModel, get_db
 
 router = APIRouter(prefix="/api/positions", tags=["positions"])
 
@@ -15,7 +17,7 @@ router = APIRouter(prefix="/api/positions", tags=["positions"])
 async def list_positions(db: Session = Depends(get_db)):
     rows = db.query(Position).filter(Position.deleted_at.is_(None)).all()
     return [{"id": p.id, "ticker": p.ticker, "shares": p.shares,
-             "price": p.price, "version": p.version} for p in rows]
+             "price": p.price, "currency": p.currency, "version": p.version} for p in rows]
 
 
 @router.patch("/{position_id}")
@@ -44,7 +46,7 @@ async def derivation(position_id: str, db: Session = Depends(get_db)):
     if not pos:
         raise HTTPException(404, detail={"code": "not_found"})
 
-    currency = pos.currency or "USD"
+    currency = pos.currency
     dividend = Decimal(pos.dividend) if pos.dividend is not None else Decimal("0")
     ratio = Decimal(pos.ratio) if pos.ratio is not None else Decimal("0")
     purif = compute_purification(dividend, ratio)
@@ -54,8 +56,22 @@ async def derivation(position_id: str, db: Session = Depends(get_db)):
     mv = price * shares
     zakat = compute_zakat(mv)
 
-    # Portfolio context: nisab is portfolio-level, not per-position.
-    portfolio = compute_portfolio(db, "aaoifi_long_term")
+    snap = db.query(SnapshotModel).order_by(SnapshotModel.as_of.desc()).first()
+    try:
+        if snap is None:
+            raise InsufficientData("no_gold_price", "A gold-price snapshot is required.")
+        try:
+            gold = Decimal(snap.gold_price_per_gram)
+        except (DecimalException, TypeError, ValueError):
+            raise InsufficientData("invalid_gold_price", "Invalid snapshot gold price.")
+        portfolio = compute_portfolio(db, snap.ruleset, gold_override=gold)
+        nisab_status = "below" if portfolio.below_nisab else "above"
+        portfolio_zakat_due = str(portfolio.zakat)
+        nisab_reason = None
+    except InsufficientData as exc:
+        nisab_status = "unknown"
+        portfolio_zakat_due = None
+        nisab_reason = exc.code
 
     return {
         "position_id": pos.id,
@@ -73,9 +89,10 @@ async def derivation(position_id: str, db: Session = Depends(get_db)):
         "zakat": {
             "result": str(zakat),
             "base_result": str(mv),
-            "rate": "0.025",
+            "rate": str(ZAKAT_RATE),
             "currency": currency,
-            "portfolio_nisab_status": "below" if portfolio.below_nisab else "above",
-            "portfolio_zakat_due": str(portfolio.zakat),
+            "portfolio_nisab_status": nisab_status,
+            "portfolio_nisab_reason": nisab_reason,
+            "portfolio_zakat_due": portfolio_zakat_due,
         },
     }

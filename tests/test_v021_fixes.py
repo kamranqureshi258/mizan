@@ -1,7 +1,7 @@
 """Tests added in v0.2.1 to cover paths flagged by the functional review."""
 
 
-def test_derivation_below_nisab_status(client, seed_pos_001):
+def test_derivation_below_nisab_status(client, seed_pos_001, gold_snapshot):
     """Single AAPL position ($2,300) is below the $7,225 default nisab."""
     r = client.get("/api/positions/pos_001/derivation")
     assert r.status_code == 200
@@ -11,7 +11,7 @@ def test_derivation_below_nisab_status(client, seed_pos_001):
     assert j["purification"]["currency"] == "USD"
 
 
-def test_derivation_above_nisab_status(client, seed_portfolio_8000):
+def test_derivation_above_nisab_status(client, seed_portfolio_8000, gold_snapshot):
     """$8,000 portfolio is above the $7,225 default nisab."""
     r = client.get("/api/positions/p_aapl/derivation")
     assert r.status_code == 200

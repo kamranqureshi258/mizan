@@ -31,7 +31,7 @@ export function LedgerTable({ positions, onSelect }: {
               </td>
               <td className="numeric">{formatShares(position.shares)}</td>
               <td className="numeric">{position.price == null
-                ? <span className="unset">Not set</span> : formatMoney(position.price)}</td>
+                ? <span className="unset">Not set</span> : formatMoney(position.price, position.currency)}</td>
               <td><span className="version">v{position.version}</span></td>
               <td className="action-cell">
                 <button className="view-button" onClick={() => onSelect(position)} aria-label={"View " + position.ticker}>

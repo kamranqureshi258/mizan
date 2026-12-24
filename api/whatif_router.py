@@ -1,10 +1,10 @@
-from decimal import Decimal
+from decimal import Decimal, DecimalException
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from api.schemas import Money, Ratio
-from core.portfolio import compute_portfolio
+from core.portfolio import compute_portfolio, InsufficientData
 from db.models import AuditModel, SnapshotModel, get_db
 from db.util import utcnow
 
@@ -17,7 +17,7 @@ class WhatIfRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     gold_price_per_gram: Money | None = Field(None, ge=10, le=1000)
     fx_rates: dict[str, Ratio] | None = None
-    ruleset: str = "aaoifi_long_term"
+    ruleset: str
 
 
 class WhatIfResponse(BaseModel):
@@ -52,13 +52,16 @@ async def preview(req: WhatIfRequest, response: Response,
     response.headers["Cache-Control"] = "no-store"
     _validate_request(req)
 
-    # Fix 5: baseline is the latest applied snapshot, not the hardcoded default.
     snap = db.query(SnapshotModel).order_by(SnapshotModel.as_of.desc()).first()
-    baseline_gold = Decimal(snap.gold_price_per_gram) if snap else None
-
-    base = compute_portfolio(db, req.ruleset, gold_override=baseline_gold)
-    alt_gold = req.gold_price_per_gram if req.gold_price_per_gram is not None else baseline_gold
-    alt = compute_portfolio(db, req.ruleset, gold_override=alt_gold)
+    try:
+        baseline_gold = Decimal(snap.gold_price_per_gram) if snap else None
+        base = compute_portfolio(db, req.ruleset, gold_override=baseline_gold)
+        alt_gold = req.gold_price_per_gram if req.gold_price_per_gram is not None else baseline_gold
+        alt = compute_portfolio(db, req.ruleset, gold_override=alt_gold)
+    except InsufficientData as exc:
+        raise HTTPException(422, detail={"code": exc.code, "message": exc.message})
+    except (DecimalException, TypeError, ValueError):
+        raise HTTPException(422, detail={"code": "invalid_gold_price"})
 
     return WhatIfResponse(
         nisab_before=base.nisab,
