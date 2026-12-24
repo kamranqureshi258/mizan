@@ -10,6 +10,8 @@ from db.util import utcnow
 
 router = APIRouter(prefix="/api/whatif", tags=["whatif"])
 
+SUPPORTED_RULESETS = {"aaoifi_long_term"}
+
 
 class WhatIfRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -30,24 +32,42 @@ class WhatIfResponse(BaseModel):
     affected_position_ids: list[str]
 
 
+def _validate_request(req: WhatIfRequest) -> None:
+    """Fix 4: reject inputs the backend does not honour."""
+    if req.fx_rates:
+        raise HTTPException(422, detail={
+            "code": "fx_not_supported",
+            "message": "FX override is not implemented in v0.2; omit fx_rates.",
+        })
+    if req.ruleset not in SUPPORTED_RULESETS:
+        raise HTTPException(422, detail={
+            "code": "ruleset_not_supported",
+            "message": f"Only {sorted(SUPPORTED_RULESETS)} are implemented; got {req.ruleset!r}.",
+        })
+
+
 @router.post("/preview", response_model=WhatIfResponse)
 async def preview(req: WhatIfRequest, response: Response,
                   db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "no-store"
-    if req.fx_rates:
-        for k, v in req.fx_rates.items():
-            if not (Decimal("0.01") <= v <= Decimal("100")):
-                raise HTTPException(422, detail={"code": "fx_out_of_bounds",
-                                                  "field": k, "value": str(v)})
-    base = compute_portfolio(db, req.ruleset)
-    alt = compute_portfolio(db, req.ruleset,
-                            gold_override=req.gold_price_per_gram,
-                            fx_override=req.fx_rates)
+    _validate_request(req)
+
+    # Fix 5: baseline is the latest applied snapshot, not the hardcoded default.
+    snap = db.query(SnapshotModel).order_by(SnapshotModel.as_of.desc()).first()
+    baseline_gold = Decimal(snap.gold_price_per_gram) if snap else None
+
+    base = compute_portfolio(db, req.ruleset, gold_override=baseline_gold)
+    alt_gold = req.gold_price_per_gram if req.gold_price_per_gram is not None else baseline_gold
+    alt = compute_portfolio(db, req.ruleset, gold_override=alt_gold)
+
     return WhatIfResponse(
-        nisab_before=base.nisab, nisab_after=alt.nisab,
-        below_nisab_before=base.below_nisab, below_nisab_after=alt.below_nisab,
+        nisab_before=base.nisab,
+        nisab_after=alt.nisab,
+        below_nisab_before=base.below_nisab,
+        below_nisab_after=alt.below_nisab,
         nisab_threshold_crossed=base.below_nisab != alt.below_nisab,
-        zakat_before=base.zakat, zakat_after=alt.zakat,
+        zakat_before=base.zakat,
+        zakat_after=alt.zakat,
         zakat_delta=alt.zakat - base.zakat,
         affected_position_ids=[p.id for p in alt.positions if p.changed],
     )
@@ -55,6 +75,7 @@ async def preview(req: WhatIfRequest, response: Response,
 
 @router.post("/apply")
 async def apply(req: WhatIfRequest, db: Session = Depends(get_db)):
+    _validate_request(req)
     snap = db.query(SnapshotModel).order_by(SnapshotModel.as_of.desc()).first()
     if not snap:
         raise HTTPException(404, detail={"code": "no_snapshot"})

@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from api.schemas import PositionPatch
+from core.portfolio import compute_portfolio
 from core.purification_engine import compute_purification
 from core.zakat_engine import compute_zakat
 from db.models import Position, get_db
@@ -42,21 +43,39 @@ async def derivation(position_id: str, db: Session = Depends(get_db)):
     pos = db.query(Position).filter(Position.id == position_id).first()
     if not pos:
         raise HTTPException(404, detail={"code": "not_found"})
+
+    currency = pos.currency or "USD"
     dividend = Decimal(pos.dividend) if pos.dividend is not None else Decimal("0")
     ratio = Decimal(pos.ratio) if pos.ratio is not None else Decimal("0")
     purif = compute_purification(dividend, ratio)
+
     price = Decimal(pos.price) if pos.price is not None else Decimal("0")
     shares = Decimal(pos.shares) if pos.shares is not None else Decimal("0")
     mv = price * shares
     zakat = compute_zakat(mv)
+
+    # Portfolio context: nisab is portfolio-level, not per-position.
+    portfolio = compute_portfolio(db, "aaoifi_long_term")
+
     return {
-        "position_id": pos.id, "ticker": pos.ticker,
+        "position_id": pos.id,
+        "ticker": pos.ticker,
         "purification": {
             "result": str(purif),
+            "currency": currency,
             "terms": [
-                {"label": "Dividend", "value": str(dividend), "unit": "money", "currency": "USD"},
-                {"label": "Non-permissible ratio", "value": str(ratio), "unit": "ratio"},
+                {"label": "Dividend", "value": str(dividend),
+                 "unit": "money", "currency": currency},
+                {"label": "Non-permissible ratio", "value": str(ratio),
+                 "unit": "ratio"},
             ],
         },
-        "zakat": {"result": str(zakat), "base_result": str(mv), "rate": "0.025"},
+        "zakat": {
+            "result": str(zakat),
+            "base_result": str(mv),
+            "rate": "0.025",
+            "currency": currency,
+            "portfolio_nisab_status": "below" if portfolio.below_nisab else "above",
+            "portfolio_zakat_due": str(portfolio.zakat),
+        },
     }

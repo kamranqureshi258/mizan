@@ -1,4 +1,4 @@
-# Deferred to v0.2
+# Deferred to v0.3
 
 These items are planned work. The current README describes the implemented
 prototype and its limitations.

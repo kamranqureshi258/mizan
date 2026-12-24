@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getDerivation } from "../api/client";
 import type { Position } from "../api/types";
+import { formatMoney } from "../lib/money";
 import { EquationRenderer } from "./EquationRenderer";
 import { PositionEditForm } from "./PositionEditForm";
 
@@ -37,7 +38,7 @@ export function PositionDrawer({ position, onClose }: {
             <section className="calculation-card">
               <span className="section-index">01 / CALCULATION</span>
               <h3>Purification</h3>
-              <EquationRenderer terms={data.purification.terms} result={data.purification.result} />
+              <EquationRenderer terms={data.purification.terms} result={data.purification.result} currency={data.purification.currency} />
             </section>
             <section className="calculation-card">
               <span className="section-index">02 / CALCULATION</span>
@@ -46,9 +47,15 @@ export function PositionDrawer({ position, onClose }: {
                 <p className="warning">No price set. The API currently computes zakat as $0.00. Add a price to calculate it correctly.</p>
               ) : (
                 <EquationRenderer terms={[
-                  { label: "Market value", value: data.zakat.base_result, unit: "money" },
+                  { label: "Market value", value: data.zakat.base_result, unit: "money", currency: data.zakat.currency },
                   { label: "Rate", value: data.zakat.rate, unit: "ratio" },
-                ]} result={data.zakat.result} />
+                ]} result={data.zakat.result} currency={data.zakat.currency} />
+              )}
+              {data.zakat.portfolio_nisab_status === "below" && (
+                <p className="warning">
+                  Portfolio is below nisab. No portfolio zakat is due under the current calculation.
+                  This position's component before the threshold check is {formatMoney(data.zakat.result, data.zakat.currency)}.
+                </p>
               )}
             </section>
             <PositionEditForm key={position.id + ":" + position.version} position={position} />

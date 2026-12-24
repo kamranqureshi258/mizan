@@ -34,11 +34,38 @@ async def commit(rows: list[PositionBase], db: Session = Depends(get_db)):
         seen.add(row.ticker)
     if not rows:
         return {"inserted": 0}
+
+    # Fix 2: reject mixed currencies within the batch.
+    currencies = {row.currency for row in rows}
+    if len(currencies) > 1:
+        raise HTTPException(422, detail={
+            "code": "mixed_currency_unsupported",
+            "message": "All positions in one import must share a currency in v0.2.",
+            "currencies": sorted(currencies),
+        })
+
+    # Fix 2: reject mixing with existing portfolio currencies.
+    existing_rows = (
+        db.query(PositionModel.currency)
+          .filter(PositionModel.deleted_at.is_(None))
+          .distinct().all()
+    )
+    existing_currencies = {r[0] for r in existing_rows if r[0]}
+    if existing_currencies and currencies != existing_currencies:
+        raise HTTPException(422, detail={
+            "code": "mixed_currency_unsupported",
+            "message": "Batch currency must match existing portfolio currency in v0.2.",
+            "existing": sorted(existing_currencies),
+            "incoming": sorted(currencies),
+        })
+
     try:
-        for row in rows:
+        for i, row in enumerate(rows):
             db.add(PositionModel(
-                id=f"pos_{row.ticker.lower()}_{i}", ticker=row.ticker,
-                shares=str(row.shares), currency=row.currency,
+                id=f"pos_{row.ticker.lower()}_{i}",
+                ticker=row.ticker,
+                shares=str(row.shares),
+                currency=row.currency,
                 cost_basis=str(row.cost_basis) if row.cost_basis is not None else None,
                 version=0,
             ))

@@ -12,7 +12,7 @@ from api.portfolio_router import router as portfolio_router
 from api.whatif_router import router as whatif_router
 from db.models import Base, engine, get_db
 
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.2.1"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
