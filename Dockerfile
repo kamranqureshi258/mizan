@@ -1,9 +1,9 @@
 FROM node:22-alpine AS web
 WORKDIR /app/web
 COPY web/package*.json ./
-RUN npm ci || true
+RUN npm ci
 COPY web/ ./
-RUN npm run build || mkdir -p dist
+RUN npm run build
 
 FROM python:3.12-slim AS api
 RUN apt-get update && apt-get install -y --no-install-recommends util-linux \

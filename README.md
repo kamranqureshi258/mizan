@@ -44,6 +44,28 @@ database before serving requests.
 
 Open <http://127.0.0.1:8000/docs> for the API documentation in dev mode.
 
+## Web ledger
+
+The React ledger displays positions and opens a drawer with the current
+purification and zakat equations. Price edits use the position version to
+detect conflicts. A missing price is shown explicitly.
+
+For development, start the API as above, then run
+
+```sh
+cd web
+npm ci
+npm run dev
+```
+
+Open http://127.0.0.1:5173. Vite proxies API requests to port 8000.
+Run `npm run build` in `web` to serve the production bundle through FastAPI
+at http://127.0.0.1:8000/ledger. Node.js 22 is used in the Docker build.
+
+```sh
+npm test
+```
+
 ## API
 
 | Method | Path | Purpose |
@@ -104,7 +126,7 @@ docker compose up --build -d
 ```
 
 On 2026-12-24, the image built and the local container served health (200),
-the ledger placeholder (200), and positions (200 JSON). A temporary test
+the ledger page (200), and positions (200 JSON). A temporary test
 position survived restart and was removed after verification. Two simultaneous
 Compose startup commands produced a container-name conflict in one command.
 Parallel startup is therefore not verified as safe.
@@ -114,7 +136,7 @@ creates missing tables at startup. See `IDEAS.md` for remaining verification.
 
 ## Current limitations
 
-- The web page is a placeholder. The React frontend is not implemented.
+- The web UI covers the ledger and position drawer. Import and what-if workflows remain API-only.
 - The portfolio endpoint is a stub. Provider integrations and FX conversion
   are incomplete.
 - Startup creates missing tables. Existing schema changes require a migration
@@ -131,7 +153,7 @@ core/          Decimal calculation functions
 db/            SQLAlchemy models and session factory
 providers/     External data adapters
 tests/         Contract test suite
-web/dist/      Placeholder web page
+web/           React ledger and position drawer
 ```
 
 ## License

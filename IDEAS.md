@@ -13,9 +13,8 @@ prototype and its limitations.
 
 ## Frontend
 
-- Build a React, Vite and TypeScript interface.
-- Start with a position drawer and an equation renderer using the derivation
-  endpoint.
+The ledger table, position drawer and equation renderer are implemented.
+Import and what-if interfaces remain deferred.
 
 ## Providers
 
