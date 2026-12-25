@@ -96,3 +96,7 @@ tbody tr:hover { background: #f8f9f2; }
   th:first-child, td:first-child { padding-left: 16px; }
   .drawer-content, .drawer-header { padding: 20px; }
 }
+
+.gold-control { border-top: 1px solid #e2e5db; padding: 14px 28px; }
+.gold-control label { display: block; font-size: 14px; font-weight: 650; margin-bottom: 8px; }
+.gold-control .input-row { max-width: 360px; }

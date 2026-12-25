@@ -19,6 +19,8 @@ export interface Derivation {
   purification: { result: string; terms: Term[]; currency: string };
   zakat: {
     result: string;
+    missing_inputs: string[];
+    inputs_complete: boolean;
     base_result: string;
     rate: string;
     currency: string;

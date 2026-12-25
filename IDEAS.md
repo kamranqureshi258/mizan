@@ -1,4 +1,4 @@
-# Deferred to v0.3
+# Deferred work
 
 These items are planned work. The current README describes the implemented
 prototype and its limitations.
@@ -13,7 +13,6 @@ prototype and its limitations.
 
 ## Frontend
 
-The ledger table, position drawer and equation renderer are implemented.
 Import and what-if interfaces remain deferred.
 
 ## Providers
@@ -32,4 +31,4 @@ Import and what-if interfaces remain deferred.
 
 - Docker build, HTTP routes and restart persistence passed locally on
   2026-12-24. Concurrent Compose startup produced a container-name conflict.
-- Verify a coordinated deployment procedure if concurrent startup is needed.
+- Concurrent Compose commands can encounter an expected container-name conflict.

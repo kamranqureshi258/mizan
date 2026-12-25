@@ -5,7 +5,6 @@ from sqlalchemy.orm import Session
 from api.schemas import PositionPatch
 from core.portfolio import compute_portfolio, InsufficientData
 from core.settings import ZAKAT_RATE
-from core.portfolio import compute_portfolio
 from core.purification_engine import compute_purification
 from core.zakat_engine import compute_zakat
 from db.models import Position, SnapshotModel, get_db
@@ -91,6 +90,8 @@ async def derivation(position_id: str, db: Session = Depends(get_db)):
             "base_result": str(mv),
             "rate": str(ZAKAT_RATE),
             "currency": currency,
+            "missing_inputs": [name for name in ("shares", "price") if getattr(pos, name) is None],
+            "inputs_complete": pos.shares is not None and pos.price is not None,
             "portfolio_nisab_status": nisab_status,
             "portfolio_nisab_reason": nisab_reason,
             "portfolio_zakat_due": portfolio_zakat_due,

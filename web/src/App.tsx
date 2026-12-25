@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { listPositions } from "./api/client";
+import { GoldPriceControl } from "./components/GoldPriceControl";
 import { LedgerTable } from "./components/LedgerTable";
 import { PositionDrawer } from "./components/PositionDrawer";
 
@@ -25,14 +26,14 @@ export default function App() {
     <>
       <header className="topbar">
         <div className="topbar-inner">
-          <div className="brand"><LedgerMark /><span>Halal Ledger</span></div>
+          <div className="brand"><LedgerMark /><span>Mizan</span></div>
           <div className="workspace-label"><span className="workspace-dot" /> Local workspace</div>
         </div>
       </header>
       <main className="page">
         <div className="page-heading">
           <div className="eyebrow"><span className="heading-rule" /> Portfolio workspace</div>
-          <h1>Position ledger</h1>
+          <h1>Mizan</h1>
           <p className="page-description">Review holdings and explore their zakat and purification calculations.</p>
         </div>
         <section className="ledger-panel" aria-labelledby="ledger-heading">
@@ -40,12 +41,13 @@ export default function App() {
             <div><span className="section-index">LEDGER / 01</span><h2 id="ledger-heading">Positions</h2></div>
             {data && <span className="count-pill">{data.length} {data.length === 1 ? "position" : "positions"}</span>}
           </div>
-          {isLoading && <p className="panel-message" role="status">Loading positions…</p>}
+          <GoldPriceControl />
+          {isLoading && <p className="panel-message" role="status">Loading positionsâ€¦</p>}
           {error && <div className="panel-message error" role="alert">
             Could not reach the API. <button onClick={() => void refetch()}>Try again</button>
           </div>}
           {data && <LedgerTable positions={data} onSelect={(position) => setSelectedId(position.id)} />}
-          {isFetching && !isLoading && <span className="refresh-note" role="status">Refreshing…</span>}
+          {isFetching && !isLoading && <span className="refresh-note" role="status">Refreshingâ€¦</span>}
         </section>
         <footer className="disclaimer">
           <span className="disclaimer-icon" aria-hidden="true">i</span>

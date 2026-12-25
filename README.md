@@ -1,4 +1,6 @@
-# Halal Ledger
+# Mizan
+
+Halal Portfolio Ledger
 
 > Decision support only. This tool does not provide a fatwa or investment advice.
 > Verify figures against company filings and consult a qualified Shariah advisor.
@@ -10,11 +12,12 @@ zakat and dividend purification, and previewing changes to nisab assumptions.
 
 The API stores positions and returns calculation terms and results through
 `GET /api/positions/{id}/derivation`. The what-if preview compares portfolio
-nisab and zakat under default and proposed gold prices.
+nisab and zakat under snapshot and proposed gold prices.
 
 Portfolio nisab requires a gold-price snapshot. Without one, the derivation
-reports an unknown portfolio status. Position components can still treat
-missing inputs as zero. Review inputs and results before relying on any figure.
+reports an unknown portfolio status. Derivations report missing inputs and
+input completeness. Position components may use zero for missing values, so
+review inputs and results before relying on any figure.
 Independent gate reporting is not fully implemented.
 
 ## Design notes
@@ -45,24 +48,14 @@ database before serving requests.
 
 Imports require an explicit currency. For a what-if comparison, create a
 snapshot with the current gold price per gram in the portfolio's currency.
-The prototype has no snapshot creation endpoint. After initializing the
-database, use a Python shell to enter a verified price:
+Save a snapshot from the ledger header or use the API. The following example
+uses a sample price. Replace it with a verified price in the portfolio currency.
 
-```python
-from datetime import date
-from decimal import Decimal
-from uuid import uuid4
-from db.models import SessionLocal, Snapshot
-
-gold = Decimal(input("Gold price per gram in portfolio currency: "))
-if not gold.is_finite() or gold <= 0:
-    raise ValueError("Gold price must be positive and finite")
-with SessionLocal() as db:
-    db.add(Snapshot(id=uuid4().hex[:26], as_of=date.today().isoformat(),
-                    gold_price_per_gram=str(gold), fx_rates={},
-                    ruleset="aaoifi_long_term"))
-    db.commit()
+```powershell
+curl.exe -X POST http://127.0.0.1:8000/api/snapshots -H "Content-Type: application/json" --data-raw '{"gold_price_per_gram":"100","ruleset":"aaoifi_long_term"}'
 ```
+
+Snapshots for the same date are updated in place. The date defaults to today.
 
 The calculation assumptions default to `NISAB_GRAMS_GOLD=85` and
 `ZAKAT_RATE=0.025`. These can be set in the process environment before
@@ -104,7 +97,9 @@ npm test
 | POST | `/api/import/commit` | Import positions |
 | POST | `/api/whatif/preview` | Preview changes to assumptions |
 | POST | `/api/whatif/apply` | Apply changes to an existing snapshot |
-| GET | `/api/portfolio` | Portfolio endpoint, currently a stub |
+| GET | `/api/portfolio` | Portfolio totals and nisab status |
+| GET | `/api/snapshots` | List gold-price snapshots |
+| POST | `/api/snapshots` | Create or update a dated snapshot |
 
 ### Example: import and update a position
 
@@ -137,11 +132,10 @@ and the zakat amounts and delta.
 ## Tests
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest tests/test_contract.py -q
+.\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The latest local run passed all 22 tests. It reported a Starlette TestClient
-deprecation warning and a pytest-asyncio configuration warning. The suite
+The suite
 uses in-memory SQLite and mocked provider responses. It checks selected API
 contracts and does not establish end-to-end numerical correctness.
 
@@ -157,25 +151,19 @@ the React bundle, which FastAPI served from /ledger. Registry timeouts required
 a local npm cache for the Docker verification build. A temporary test
 position survived restart and was removed after verification. Two simultaneous
 Compose startup commands produced a container-name conflict in one command.
-Parallel startup is therefore not verified as safe.
+Compose rejected the duplicate container name. This is expected when two
+concurrent commands target the same project.
 
 Compose maps port 8000 to localhost and uses a named data volume. The app
 creates missing tables at startup. See `IDEAS.md` for remaining verification.
 
 ## Current limitations
 
-- **Frontend scope is v0.2.** The ledger table, position drawer, and equation
-  renderer use the derivation endpoint. The what-if panel, import UI, and
-  provenance chips remain deferred in `IDEAS.md`.
-- The portfolio endpoint is a stub. Provider integrations and FX conversion
-  are incomplete.
-- What-if previews require a snapshot baseline and an explicit ruleset.
-  Mixed-currency portfolios are unsupported.
-- Startup creates missing tables. Existing schema changes require a migration
-  strategy, which is not implemented yet.
-- Derivations do not currently include source provenance or trust levels.
-- Corporate actions and holding-period calculations are not modeled.
-- The tool does not issue religious rulings.
+- Provenance and trust reporting remain unimplemented.
+- Schema migrations are not implemented. Startup creates missing tables.
+- Corporate actions and hawl tracking are not modeled.
+- Providers and FX conversion are incomplete. Mixed currencies are unsupported.
+- Import UI and the what-if panel remain deferred in `IDEAS.md`.
 
 ## Project structure
 
@@ -190,4 +178,4 @@ web/           React + Vite ledger, drawer and equation renderer
 
 ## License
 
-Add a license before publishing the repository.
+MIT â€” see LICENSE

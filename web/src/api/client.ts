@@ -10,7 +10,9 @@ async function json<T>(response: Response): Promise<T> {
   const body = await response.json().catch(() => null);
   if (!response.ok) {
     const code = body?.detail?.code ?? "unknown";
-    const message = body?.detail?.message ?? body?.detail ?? response.statusText;
+    const message = Array.isArray(body?.detail)
+      ? body.detail.map((item: { msg?: string }) => item.msg ?? "Invalid input").join("; ")
+      : body?.detail?.message ?? body?.detail ?? response.statusText;
     throw new ApiError(response.status, code, typeof message === "string" ? message : code);
   }
   return body as T;
@@ -29,5 +31,13 @@ export async function patchPosition(id: string, patch: PositionPatch): Promise<P
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(patch),
+  }));
+}
+
+export async function saveGoldPrice(gold: string): Promise<unknown> {
+  return json(await fetch("/api/snapshots", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ gold_price_per_gram: gold, ruleset: "aaoifi_long_term" }),
   }));
 }

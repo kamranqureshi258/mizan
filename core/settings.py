@@ -12,3 +12,5 @@ def _positive_decimal(name: str, default: str) -> Decimal:
 
 ZAKAT_RATE = _positive_decimal("ZAKAT_RATE", "0.025")
 NISAB_GRAMS_GOLD = _positive_decimal("NISAB_GRAMS_GOLD", "85")
+
+SUPPORTED_RULESETS = {"aaoifi_long_term"}

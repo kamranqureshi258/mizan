@@ -10,7 +10,7 @@ from db.util import utcnow
 
 router = APIRouter(prefix="/api/whatif", tags=["whatif"])
 
-SUPPORTED_RULESETS = {"aaoifi_long_term"}
+from core.settings import SUPPORTED_RULESETS
 
 
 class WhatIfRequest(BaseModel):
@@ -37,7 +37,7 @@ def _validate_request(req: WhatIfRequest) -> None:
     if req.fx_rates:
         raise HTTPException(422, detail={
             "code": "fx_not_supported",
-            "message": "FX override is not implemented in v0.2; omit fx_rates.",
+            "message": "FX override is not implemented; omit fx_rates.",
         })
     if req.ruleset not in SUPPORTED_RULESETS:
         raise HTTPException(422, detail={
