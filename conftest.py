@@ -122,6 +122,13 @@ def broken_db():
 
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch):
+    from providers import gold
+
+    async def unavailable():
+        raise gold.GoldFetchError("Network disabled in tests")
+
+    monkeypatch.setattr(gold, "fetch_gold_usd_per_gram", unavailable)
+
     try:
         from providers.sec import SecClient
         orig_init = SecClient.__init__

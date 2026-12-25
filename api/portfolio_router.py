@@ -5,6 +5,8 @@ from sqlalchemy.orm import Session
 
 from core.portfolio import compute_portfolio, InsufficientData
 from db.models import Position, SnapshotModel, get_db
+from api.snapshots_router import snapshot_currency
+from core.settings import NISAB_GRAMS_GOLD
 
 router = APIRouter(prefix="/api/portfolio", tags=["portfolio"])
 
@@ -21,6 +23,9 @@ def portfolio(db: Session = Depends(get_db)):
     snap = db.query(SnapshotModel).order_by(SnapshotModel.as_of.desc()).first()
     if snap is None:
         return {"status": "unknown", "reason": "no_gold_price", **common}
+    quote_currency = snapshot_currency(db, snap)
+    if quote_currency and currencies and currencies != {quote_currency}:
+        return {"status": "unknown", "reason": "gold_currency_mismatch", **common}
     try:
         result = compute_portfolio(db, snap.ruleset, Decimal(snap.gold_price_per_gram))
     except InsufficientData as exc:
@@ -28,4 +33,5 @@ def portfolio(db: Session = Depends(get_db)):
     return {"status": "ok", **common, "nisab": format(result.nisab, "f"),
             "below_nisab": result.below_nisab, "zakat": format(result.zakat, "f"),
             "gold_price_per_gram": snap.gold_price_per_gram,
-            "ruleset": snap.ruleset, "as_of": snap.as_of}
+            "ruleset": snap.ruleset, "as_of": snap.as_of,
+            "nisab_grams_gold": str(NISAB_GRAMS_GOLD)}

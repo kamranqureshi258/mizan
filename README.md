@@ -48,8 +48,11 @@ database before serving requests.
 
 Imports require an explicit currency. For a what-if comparison, create a
 snapshot with the current gold price per gram in the portfolio's currency.
-Save a snapshot from the ledger header or use the API. The following example
-uses a sample price. Replace it with a verified price in the portfolio currency.
+The ledger can refresh a USD gold quote from the gold-price provider. On startup,
+Mizan attempts a refresh only when no snapshot exists. A failed fetch leaves
+nisab unknown until a snapshot is saved. USD quotes cannot be used for a
+non-USD portfolio without currency conversion. You can also save a verified
+price in the portfolio currency through the API, as shown below.
 
 ```powershell
 curl.exe -X POST http://127.0.0.1:8000/api/snapshots -H "Content-Type: application/json" --data-raw '{"gold_price_per_gram":"100","ruleset":"aaoifi_long_term"}'
@@ -65,9 +68,9 @@ Open <http://127.0.0.1:8000/docs> for the API documentation in dev mode.
 
 ## Web ledger
 
-The React ledger displays positions and opens a drawer with the current
-purification and zakat equations. Price edits use the position version to
-detect conflicts. A missing price is shown explicitly.
+The React ledger shows a portfolio summary, nisab progress and gold quote
+status. Open a calculation receipt for a position to review its equations or
+edit missing inputs. Position edits use the version to detect conflicts.
 
 For development, start the API as above, then run
 
@@ -100,6 +103,7 @@ npm test
 | GET | `/api/portfolio` | Portfolio totals and nisab status |
 | GET | `/api/snapshots` | List gold-price snapshots |
 | POST | `/api/snapshots` | Create or update a dated snapshot |
+| POST | `/api/snapshots/refresh` | Fetch and save today's USD gold quote |
 
 ### Example: import and update a position
 

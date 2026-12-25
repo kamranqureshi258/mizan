@@ -7,6 +7,8 @@ from api.schemas import Money, Ratio
 from core.portfolio import compute_portfolio, InsufficientData
 from db.models import AuditModel, SnapshotModel, get_db
 from db.util import utcnow
+from api.snapshots_router import snapshot_currency
+from db.models import Position
 
 router = APIRouter(prefix="/api/whatif", tags=["whatif"])
 
@@ -53,6 +55,13 @@ async def preview(req: WhatIfRequest, response: Response,
     _validate_request(req)
 
     snap = db.query(SnapshotModel).order_by(SnapshotModel.as_of.desc()).first()
+    if snap:
+        quote_currency = snapshot_currency(db, snap)
+        if quote_currency and db.query(Position).filter(
+            Position.deleted_at.is_(None), Position.currency != quote_currency
+        ).first():
+            raise HTTPException(422, detail={"code": "gold_currency_mismatch",
+                                            "message": "Gold and portfolio currencies differ."})
     try:
         baseline_gold = Decimal(snap.gold_price_per_gram) if snap else None
         base = compute_portfolio(db, req.ruleset, gold_override=baseline_gold)

@@ -1,55 +1,48 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ApiError, patchPosition } from "../api/client";
-import type { Position } from "../api/types";
+import type { Position, PositionPatch } from "../api/types";
 
-export function PositionEditForm({ position }: { position: Position }) {
-  const queryClient = useQueryClient();
-  const [price, setPrice] = useState(position.price ?? "");
-  const [message, setMessage] = useState<string | null>(null);
+type Field = "price" | "dividend" | "ratio";
+export function PositionEditForm({ position, field, notify }: {
+  position: Position; field: Field; notify: (message: string) => void;
+}) {
+  const client = useQueryClient();
+  const [value, setValue] = useState(field === "price" ? position.price ?? "" : "");
+  const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const mutation = useMutation({
-    mutationFn: () => patchPosition(position.id, { price, version: position.version }),
+    mutationFn: () => patchPosition(position.id, { [field]: value, version: position.version } as PositionPatch),
     onSuccess: async () => {
-      setError(null);
-      setMessage("Price saved.");
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["positions"] }),
-        queryClient.invalidateQueries({ queryKey: ["derivation", position.id] }),
-      ]);
+      setEditing(false); setError(null); notify(`${field} saved.`);
+      await Promise.all(["positions", "derivation", "portfolio"].map(
+        (key) => client.invalidateQueries({ queryKey: [key] })
+      ));
     },
     onError: (cause: unknown) => {
-      setMessage(null);
       if (cause instanceof ApiError && cause.status === 409) {
-        setError("Changed elsewhere. Reloaded the latest position; review and try again.");
-        void queryClient.invalidateQueries({ queryKey: ["positions"] });
-        void queryClient.invalidateQueries({ queryKey: ["derivation", position.id] });
-      } else {
-        setError(cause instanceof Error ? cause.message : "Update failed.");
-      }
+        notify("Changed elsewhere. Reloading the latest position; review and try again.");
+        setEditing(false);
+        void Promise.all(["positions", "derivation", "portfolio"].map(
+          (key) => client.invalidateQueries({ queryKey: [key] })
+        ));
+      } else setError(cause instanceof Error ? cause.message : "Update failed.");
     },
   });
-  return (
-    <form className="edit-form" onSubmit={(event) => {
-      event.preventDefault();
-      if (!/^\d+(\.\d+)?$/.test(price)) {
-        setError("Enter a non-negative decimal price.");
-        setMessage(null);
-        return;
-      }
-      mutation.mutate();
-    }}>
-      <label htmlFor="edit-price">Position price <span className="field-unit">{position.currency}</span></label>
-      <div className="input-row">
-        <input id="edit-price" value={price} onChange={(event) => {
-          setPrice(event.target.value); setMessage(null); setError(null);
-        }} inputMode="decimal" placeholder="Enter price" required />
-        <button className="primary-button" type="submit" disabled={mutation.isPending}>
-          {mutation.isPending ? "Saving…" : "Save price"}
-        </button>
-      </div>
-      {error && <p className="error" role="alert">{error}</p>}
-      {message && <p className="success" role="status">{message}</p>}
-    </form>
-  );
+  if (!editing) return <button className="view-button quick-add" onClick={() => {
+    setValue(field === "price" ? position.price ?? "" : ""); setEditing(true);
+  }}>{field === "price" && position.price != null ? "Edit price" : `Add ${field}`}</button>;
+  return <form className="edit-form" onSubmit={(event) => {
+    event.preventDefault();
+    if (!/^\d+(\.\d+)?$/.test(value)) { setError("Enter a non-negative decimal."); return; }
+    mutation.mutate();
+  }}>
+    <label htmlFor={`edit-${field}`}>{field}</label>
+    <div className="input-row"><input id={`edit-${field}`} inputMode="decimal" value={value}
+      onChange={(event) => { setValue(event.target.value); setError(null); }} required autoFocus />
+      <button className="primary-button" disabled={mutation.isPending}>Save</button>
+      <button className="view-button" type="button" onClick={() => setEditing(false)}>Cancel</button>
+    </div>
+    {error && <p className="error" role="alert">{error}</p>}
+  </form>;
 }

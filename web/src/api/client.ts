@@ -1,4 +1,4 @@
-import type { Derivation, PatchResult, Position, PositionPatch } from "./types";
+import type { Derivation, PatchResult, Position, PositionPatch, Portfolio, Snapshot } from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) {
@@ -34,10 +34,15 @@ export async function patchPosition(id: string, patch: PositionPatch): Promise<P
   }));
 }
 
-export async function saveGoldPrice(gold: string): Promise<unknown> {
-  return json(await fetch("/api/snapshots", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ gold_price_per_gram: gold, ruleset: "aaoifi_long_term" }),
-  }));
+
+export async function listSnapshots(): Promise<Snapshot[]> {
+  return json(await fetch("/api/snapshots"));
+}
+
+export async function refreshGold(): Promise<Snapshot> {
+  return json(await fetch("/api/snapshots/refresh", { method: "POST" }));
+}
+
+export async function getPortfolio(): Promise<Portfolio> {
+  return json(await fetch("/api/portfolio"));
 }

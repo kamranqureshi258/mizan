@@ -14,11 +14,24 @@ from api.whatif_router import router as whatif_router
 from api.basic_auth import BasicAuthMiddleware
 from db.models import Base, engine, get_db
 
-APP_VERSION = "0.3.0"
+APP_VERSION = "0.4.0"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(engine)
+    import logging
+    from api.snapshots_router import SnapshotInput, upsert_snapshot
+    from db.models import SessionLocal, SnapshotModel
+    from providers import gold
+
+    with SessionLocal() as db:
+        if db.query(SnapshotModel).first() is None:
+            try:
+                price = await gold.fetch_gold_usd_per_gram()
+                upsert_snapshot(SnapshotInput(gold_price_per_gram=price,
+                                ruleset="aaoifi_long_term"), db, gold_currency="USD")
+            except gold.GoldFetchError:
+                logging.getLogger(__name__).warning("Initial gold price unavailable; nisab remains unknown")
     yield
 
 

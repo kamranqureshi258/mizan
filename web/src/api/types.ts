@@ -16,7 +16,8 @@ export type Term = {
 export interface Derivation {
   position_id: string;
   ticker: string;
-  purification: { result: string; terms: Term[]; currency: string };
+  as_of: string | null;
+  purification: { result: string; terms: Term[]; currency: string; missing_inputs: string[] };
   zakat: {
     result: string;
     missing_inputs: string[];
@@ -41,4 +42,28 @@ export interface PositionPatch {
 export interface PatchResult {
   id: string;
   version: number;
+}
+
+export interface Snapshot {
+  id: string;
+  as_of: string;
+  gold_price_per_gram: string;
+  ruleset: string;
+  currency?: string | null;
+}
+
+export interface Portfolio {
+  status: "ok" | "unknown";
+  reason?: string;
+  total_value: string;
+  position_count: number;
+  currency: string | null;
+  mixed_currency: boolean;
+  nisab?: string;
+  below_nisab?: boolean;
+  zakat?: string;
+  gold_price_per_gram?: string;
+  nisab_grams_gold?: string;
+  as_of?: string;
+  ruleset?: string;
 }

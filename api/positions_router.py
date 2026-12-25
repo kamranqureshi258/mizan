@@ -8,6 +8,7 @@ from core.settings import ZAKAT_RATE
 from core.purification_engine import compute_purification
 from core.zakat_engine import compute_zakat
 from db.models import Position, SnapshotModel, get_db
+from api.snapshots_router import snapshot_currency
 
 router = APIRouter(prefix="/api/positions", tags=["positions"])
 
@@ -59,6 +60,10 @@ async def derivation(position_id: str, db: Session = Depends(get_db)):
     try:
         if snap is None:
             raise InsufficientData("no_gold_price", "A gold-price snapshot is required.")
+        quote_currency = snapshot_currency(db, snap)
+        if quote_currency and any(p.currency != quote_currency for p in
+                db.query(Position).filter(Position.deleted_at.is_(None)).all()):
+            raise InsufficientData("gold_currency_mismatch", "Gold and portfolio currencies differ.")
         try:
             gold = Decimal(snap.gold_price_per_gram)
         except (DecimalException, TypeError, ValueError):
@@ -75,7 +80,9 @@ async def derivation(position_id: str, db: Session = Depends(get_db)):
     return {
         "position_id": pos.id,
         "ticker": pos.ticker,
+        "as_of": snap.as_of if snap else None,
         "purification": {
+            "missing_inputs": [name for name in ("dividend", "ratio") if getattr(pos, name) is None],
             "result": str(purif),
             "currency": currency,
             "terms": [
