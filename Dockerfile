@@ -1,4 +1,4 @@
-FROM node:22-alpine AS web
+﻿FROM node:22-alpine AS web
 WORKDIR /app/web
 COPY web/package*.json ./
 COPY web/.npmrc ./
@@ -18,9 +18,11 @@ COPY db/ ./db/
 COPY providers/ ./providers/
 RUN pip install --no-cache-dir -e .
 COPY --from=web /app/web/dist ./dist
-USER 10001
+COPY entrypoint.sh ./entrypoint.sh
+RUN chmod +x entrypoint.sh
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV DATABASE_URL=sqlite:////data/ledger.db
+ENV PORT=8000
 EXPOSE 8000
-HEALTHCHECK CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/health')"
-CMD ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+HEALTHCHECK CMD python -c "import os,urllib.request;urllib.request.urlopen('http://127.0.0.1:%s/api/health' % os.environ.get('PORT', '8000'))"
+CMD ["./entrypoint.sh"]

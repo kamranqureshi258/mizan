@@ -157,6 +157,34 @@ concurrent commands target the same project.
 Compose maps port 8000 to localhost and uses a named data volume. The app
 creates missing tables at startup. See `IDEAS.md` for remaining verification.
 
+## Hosting (Railway, free)
+
+Railway's free tier includes a 0.5 GB persistent volume and no card is
+required.
+
+1. Push the repository to GitHub.
+2. In Railway: New Project -> Deploy from GitHub -> mizan.
+3. Add a volume mounted at `/data` (0.5 GB).
+4. Set variables:
+
+   | Variable | Value |
+   | --- | --- |
+   | `DATABASE_URL` | `sqlite:////data/ledger.db` |
+   | `BASIC_AUTH_USER` | `admin` |
+   | `BASIC_AUTH_PASS` | a strong password |
+   | `ENV` | `prod` |
+   | `PORT` | `8000` |
+
+5. Deploy. Railway detects `Dockerfile` via `railway.json` and probes
+   `/api/health` for readiness.
+6. Open the Railway-generated URL. The browser prompts for the Basic Auth
+   credentials.
+
+Security: without `BASIC_AUTH_USER` and `BASIC_AUTH_PASS`, the app is
+completely open. Do not expose a public URL without those variables.
+
+Railway's free services sleep after a few minutes idle and wake on the next
+request; data in `/data` persists across sleeps and redeploys.
 ## Current limitations
 
 - Provenance and trust reporting remain unimplemented.
