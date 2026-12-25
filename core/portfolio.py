@@ -38,14 +38,15 @@ def _d(v) -> Decimal:
 
 
 def compute_portfolio(db: Session, ruleset: str,
-                      gold_override: Decimal | None) -> PortfolioResult:
+                      gold_override: Decimal | None,
+                      user_id: str = "admin") -> PortfolioResult:
     if ruleset != "aaoifi_long_term":
         raise InsufficientData("ruleset_not_supported", "Unsupported ruleset.")
     if gold_override is None:
         raise InsufficientData("no_gold_price", "A gold price is required.")
     if not gold_override.is_finite() or gold_override <= 0:
         raise InsufficientData("invalid_gold_price", "Gold price must be positive and finite.")
-    rows = db.query(Position).filter(Position.deleted_at.is_(None)).all()
+    rows = db.query(Position).filter(Position.deleted_at.is_(None), Position.user_id == user_id).all()
     total = Decimal("0")
     summaries: list[PositionSummary] = []
     currencies: set[str] = set()

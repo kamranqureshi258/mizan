@@ -1,18 +1,17 @@
-from decimal import Decimal, DecimalException
+﻿from decimal import Decimal, DecimalException
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
+from api.current_user import get_current_username
 from api.schemas import Money, Ratio
 from core.portfolio import compute_portfolio, InsufficientData
-from db.models import AuditModel, SnapshotModel, get_db
+from db.models import AuditModel, Position, SnapshotModel, get_db
 from db.util import utcnow
 from api.snapshots_router import snapshot_currency
-from db.models import Position
+from core.settings import SUPPORTED_RULESETS
 
 router = APIRouter(prefix="/api/whatif", tags=["whatif"])
-
-from core.settings import SUPPORTED_RULESETS
 
 
 class WhatIfRequest(BaseModel):
@@ -35,7 +34,6 @@ class WhatIfResponse(BaseModel):
 
 
 def _validate_request(req: WhatIfRequest) -> None:
-    """Fix 4: reject inputs the backend does not honour."""
     if req.fx_rates:
         raise HTTPException(422, detail={
             "code": "fx_not_supported",
@@ -50,23 +48,27 @@ def _validate_request(req: WhatIfRequest) -> None:
 
 @router.post("/preview", response_model=WhatIfResponse)
 async def preview(req: WhatIfRequest, response: Response,
-                  db: Session = Depends(get_db)):
+                  db: Session = Depends(get_db),
+                  username: str = Depends(get_current_username)):
     response.headers["Cache-Control"] = "no-store"
     _validate_request(req)
 
-    snap = db.query(SnapshotModel).order_by(SnapshotModel.as_of.desc()).first()
+    snap = db.query(SnapshotModel).filter(
+        SnapshotModel.user_id == username
+    ).order_by(SnapshotModel.as_of.desc()).first()
     if snap:
         quote_currency = snapshot_currency(db, snap)
         if quote_currency and db.query(Position).filter(
-            Position.deleted_at.is_(None), Position.currency != quote_currency
+            Position.deleted_at.is_(None), Position.user_id == username,
+            Position.currency != quote_currency
         ).first():
             raise HTTPException(422, detail={"code": "gold_currency_mismatch",
                                             "message": "Gold and portfolio currencies differ."})
     try:
         baseline_gold = Decimal(snap.gold_price_per_gram) if snap else None
-        base = compute_portfolio(db, req.ruleset, gold_override=baseline_gold)
+        base = compute_portfolio(db, req.ruleset, gold_override=baseline_gold, user_id=username)
         alt_gold = req.gold_price_per_gram if req.gold_price_per_gram is not None else baseline_gold
-        alt = compute_portfolio(db, req.ruleset, gold_override=alt_gold)
+        alt = compute_portfolio(db, req.ruleset, gold_override=alt_gold, user_id=username)
     except InsufficientData as exc:
         raise HTTPException(422, detail={"code": exc.code, "message": exc.message})
     except (DecimalException, TypeError, ValueError):
@@ -86,9 +88,12 @@ async def preview(req: WhatIfRequest, response: Response,
 
 
 @router.post("/apply")
-async def apply(req: WhatIfRequest, db: Session = Depends(get_db)):
+async def apply(req: WhatIfRequest, db: Session = Depends(get_db),
+                username: str = Depends(get_current_username)):
     _validate_request(req)
-    snap = db.query(SnapshotModel).order_by(SnapshotModel.as_of.desc()).first()
+    snap = db.query(SnapshotModel).filter(
+        SnapshotModel.user_id == username
+    ).order_by(SnapshotModel.as_of.desc()).first()
     if not snap:
         raise HTTPException(404, detail={"code": "no_snapshot"})
     old = {"gold": snap.gold_price_per_gram, "fx": dict(snap.fx_rates or {})}

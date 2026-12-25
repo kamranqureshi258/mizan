@@ -1,7 +1,9 @@
+﻿from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from api.current_user import get_current_username
 from api.schemas import PositionBase
 from db.models import Position as PositionModel, get_db
 
@@ -25,7 +27,8 @@ async def preview(rows: list[PositionBase]):
 
 
 @router.post("/commit")
-async def commit(rows: list[PositionBase], db: Session = Depends(get_db)):
+async def commit(rows: list[PositionBase], db: Session = Depends(get_db),
+                 username: str = Depends(get_current_username)):
     seen: set[str] = set()
     for i, row in enumerate(rows):
         if row.ticker in seen:
@@ -35,7 +38,6 @@ async def commit(rows: list[PositionBase], db: Session = Depends(get_db)):
     if not rows:
         return {"inserted": 0}
 
-    # Fix 2: reject mixed currencies within the batch.
     currencies = {row.currency for row in rows}
     if len(currencies) > 1:
         raise HTTPException(422, detail={
@@ -44,10 +46,10 @@ async def commit(rows: list[PositionBase], db: Session = Depends(get_db)):
             "currencies": sorted(currencies),
         })
 
-    # Fix 2: reject mixing with existing portfolio currencies.
     existing_rows = (
         db.query(PositionModel.currency)
-          .filter(PositionModel.deleted_at.is_(None))
+          .filter(PositionModel.deleted_at.is_(None),
+                  PositionModel.user_id == username)
           .distinct().all()
     )
     existing_currencies = {r[0] for r in existing_rows if r[0]}
@@ -61,8 +63,12 @@ async def commit(rows: list[PositionBase], db: Session = Depends(get_db)):
 
     try:
         for i, row in enumerate(rows):
+            pid = (f"pos_{row.ticker.lower()}_{i}"
+                   if username == "admin"
+                   else f"pos_{row.ticker.lower()}_{uuid4().hex[:8]}")
             db.add(PositionModel(
-                id=f"pos_{row.ticker.lower()}_{i}",
+                id=pid,
+                user_id=username,
                 ticker=row.ticker,
                 shares=str(row.shares),
                 currency=row.currency,

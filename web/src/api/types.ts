@@ -67,3 +67,15 @@ export interface Portfolio {
   as_of?: string;
   ruleset?: string;
 }
+
+export interface WhatIfResult {
+  nisab_before: string;
+  nisab_after: string;
+  below_nisab_before: boolean;
+  below_nisab_after: boolean;
+  nisab_threshold_crossed: boolean;
+  zakat_before: string;
+  zakat_after: string;
+  zakat_delta: string;
+  affected_position_ids: string[];
+}

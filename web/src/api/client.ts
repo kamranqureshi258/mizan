@@ -1,4 +1,4 @@
-import type { Derivation, PatchResult, Position, PositionPatch, Portfolio, Snapshot } from "./types";
+import type { Derivation, PatchResult, Position, PositionPatch, Portfolio, Snapshot, WhatIfResult } from "./types";
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string, message: string) {
@@ -45,4 +45,22 @@ export async function refreshGold(): Promise<Snapshot> {
 
 export async function getPortfolio(): Promise<Portfolio> {
   return json(await fetch("/api/portfolio"));
+}
+
+export async function loadSamplePortfolio(): Promise<{ inserted: number }> {
+  return json(await fetch("/api/portfolio/sample", { method: "POST" }));
+}
+
+export async function previewWhatIf(gold: string): Promise<WhatIfResult> {
+  return json(await fetch("/api/whatif/preview", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ gold_price_per_gram: gold, ruleset: "aaoifi_long_term" }),
+  }));
+}
+
+export async function addPosition(position: { ticker: string; shares: string; currency: string }): Promise<{ inserted: number }> {
+  return json(await fetch("/api/import/commit", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify([position]),
+  }));
 }

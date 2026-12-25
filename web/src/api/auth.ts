@@ -23,6 +23,20 @@ export async function login(username: string, password: string): Promise<void> {
   }
 }
 
+export async function register(username: string, password: string): Promise<void> {
+  const r = await fetch("/api/auth/register", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  if (!r.ok) {
+    if (r.status === 422) throw new Error("invalid_input");
+    const body = await r.json().catch(() => null);
+    throw new Error(body?.detail?.code ?? "register_failed");
+  }
+}
+
 export async function logout(): Promise<void> {
   await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
 }

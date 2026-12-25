@@ -1,7 +1,10 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 import os
 from datetime import datetime, UTC
-from sqlalchemy import String, Integer, DateTime, JSON, create_engine, event
+from sqlalchemy import (
+    String, Integer, DateTime, JSON, Boolean,
+    create_engine, event, inspect, text,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 
@@ -9,9 +12,23 @@ class Base(DeclarativeBase):
     pass
 
 
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    username: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(UTC)
+    )
+
+
 class Position(Base):
     __tablename__ = "positions"
     id: Mapped[str] = mapped_column(String(26), primary_key=True)
+    user_id: Mapped[str] = mapped_column(
+        String(36), default="admin", server_default="admin", index=True
+    )
     ticker: Mapped[str] = mapped_column(String(10), index=True)
     shares: Mapped[str] = mapped_column(String(32))
     currency: Mapped[str] = mapped_column(String(3))
@@ -26,6 +43,9 @@ class Position(Base):
 class Snapshot(Base):
     __tablename__ = "snapshots"
     id: Mapped[str] = mapped_column(String(26), primary_key=True)
+    user_id: Mapped[str] = mapped_column(
+        String(36), default="admin", server_default="admin", index=True
+    )
     as_of: Mapped[str] = mapped_column(String(10))
     gold_price_per_gram: Mapped[str] = mapped_column(String(32))
     fx_rates: Mapped[dict] = mapped_column(JSON, default=dict)
@@ -71,3 +91,29 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+def ensure_schema():
+    """Create new tables and add user_id columns to existing tables."""
+    Base.metadata.create_all(engine)
+    insp = inspect(engine)
+    tables = set(insp.get_table_names())
+    with engine.begin() as conn:
+        if "positions" in tables:
+            cols = {c["name"] for c in insp.get_columns("positions")}
+            if "user_id" not in cols:
+                conn.execute(text(
+                    "ALTER TABLE positions ADD COLUMN user_id VARCHAR(36) DEFAULT 'admin'"
+                ))
+                conn.execute(text(
+                    "UPDATE positions SET user_id = 'admin' WHERE user_id IS NULL OR user_id = ''"
+                ))
+        if "snapshots" in tables:
+            cols = {c["name"] for c in insp.get_columns("snapshots")}
+            if "user_id" not in cols:
+                conn.execute(text(
+                    "ALTER TABLE snapshots ADD COLUMN user_id VARCHAR(36) DEFAULT 'admin'"
+                ))
+                conn.execute(text(
+                    "UPDATE snapshots SET user_id = 'admin' WHERE user_id IS NULL OR user_id = ''"
+                ))

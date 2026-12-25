@@ -15,7 +15,7 @@ export function PositionEditForm({ position, field, notify }: {
     mutationFn: () => patchPosition(position.id, { [field]: value, version: position.version } as PositionPatch),
     onSuccess: async () => {
       setEditing(false); setError(null); notify(`${field} saved.`);
-      await Promise.all(["positions", "derivation", "portfolio"].map(
+      await Promise.all(["positions", "derivation", "portfolio", "whatif"].map(
         (key) => client.invalidateQueries({ queryKey: [key] })
       ));
     },
@@ -23,7 +23,7 @@ export function PositionEditForm({ position, field, notify }: {
       if (cause instanceof ApiError && cause.status === 409) {
         notify("Changed elsewhere. Reloading the latest position; review and try again.");
         setEditing(false);
-        void Promise.all(["positions", "derivation", "portfolio"].map(
+        void Promise.all(["positions", "derivation", "portfolio", "whatif"].map(
           (key) => client.invalidateQueries({ queryKey: [key] })
         ));
       } else setError(cause instanceof Error ? cause.message : "Update failed.");

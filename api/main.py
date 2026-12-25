@@ -6,33 +6,51 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
-from api.snapshots_router import router as snapshots_router
-from api.import_router import router as import_router
-from api.positions_router import router as positions_router
-from api.portfolio_router import router as portfolio_router
-from api.whatif_router import router as whatif_router
-from api.session_auth import SessionAuthMiddleware
 from api.auth_router import router as auth_router
-from db.models import Base, engine, get_db
+from api.import_router import router as import_router
+from api.password import hash_password
+from api.portfolio_router import router as portfolio_router
+from api.positions_router import router as positions_router
+from api.session_auth import SessionAuthMiddleware
+from api.snapshots_router import router as snapshots_router
+from api.whatif_router import router as whatif_router
+from db.models import Base, User, engine, ensure_schema, get_db
 
-APP_VERSION = "0.5.0"
+APP_VERSION = "0.7.0"
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(engine)
+    ensure_schema()
     import logging
     from api.snapshots_router import SnapshotInput, upsert_snapshot
     from db.models import SessionLocal, SnapshotModel
     from providers import gold
 
     with SessionLocal() as db:
+        env_user = os.getenv("BASIC_AUTH_USER", "")
+        env_pass = os.getenv("BASIC_AUTH_PASS", "")
+        if env_user and env_pass:
+            existing = db.query(User).filter(User.username == env_user).first()
+            if not existing:
+                db.add(User(
+                    id=env_user,
+                    username=env_user,
+                    password_hash=hash_password(env_pass),
+                ))
+                db.commit()
         if db.query(SnapshotModel).first() is None:
             try:
                 price = await gold.fetch_gold_usd_per_gram()
-                upsert_snapshot(SnapshotInput(gold_price_per_gram=price,
-                                ruleset="aaoifi_long_term"), db, gold_currency="USD")
+                upsert_snapshot(
+                    SnapshotInput(gold_price_per_gram=price, ruleset="aaoifi_long_term"),
+                    db,
+                    gold_currency="USD",
+                )
             except gold.GoldFetchError:
-                logging.getLogger(__name__).warning("Initial gold price unavailable; nisab remains unknown")
+                logging.getLogger(__name__).warning(
+                    "Initial gold price unavailable; nisab remains unknown"
+                )
     yield
 
 

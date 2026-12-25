@@ -1,4 +1,4 @@
-﻿"""Session cookie auth + optional HTTP Basic fallback (API clients)."""
+"""Session cookie auth + optional HTTP Basic fallback (API clients)."""
 import base64
 import hashlib
 import hmac
@@ -26,7 +26,7 @@ def auth_credentials():
 def _secret() -> bytes:
     pw = os.getenv("BASIC_AUTH_PASS", "")
     explicit = os.getenv("SESSION_SECRET", "")
-    return (explicit or f"mizan-session::{pw}").encode("utf-8")
+    return (explicit or pw or "mizan-dev-secret-change-me").encode("utf-8")
 
 
 def verify_credentials(username: str, password: str) -> bool:

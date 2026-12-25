@@ -1,7 +1,8 @@
-from decimal import Decimal, DecimalException
+﻿from decimal import Decimal, DecimalException
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from api.current_user import get_current_username
 from api.schemas import PositionPatch
 from core.portfolio import compute_portfolio, InsufficientData
 from core.settings import ZAKAT_RATE
@@ -14,16 +15,22 @@ router = APIRouter(prefix="/api/positions", tags=["positions"])
 
 
 @router.get("")
-async def list_positions(db: Session = Depends(get_db)):
-    rows = db.query(Position).filter(Position.deleted_at.is_(None)).all()
+async def list_positions(db: Session = Depends(get_db),
+                         username: str = Depends(get_current_username)):
+    rows = db.query(Position).filter(
+        Position.deleted_at.is_(None), Position.user_id == username
+    ).all()
     return [{"id": p.id, "ticker": p.ticker, "shares": p.shares,
              "price": p.price, "currency": p.currency, "version": p.version} for p in rows]
 
 
 @router.patch("/{position_id}")
 async def patch_position(position_id: str, patch: PositionPatch,
-                         db: Session = Depends(get_db)):
-    pos = db.query(Position).filter(Position.id == position_id).first()
+                         db: Session = Depends(get_db),
+                         username: str = Depends(get_current_username)):
+    pos = db.query(Position).filter(
+        Position.id == position_id, Position.user_id == username
+    ).first()
     if not pos:
         raise HTTPException(404, detail={"code": "not_found"})
     if patch.version != pos.version:
@@ -41,8 +48,11 @@ async def patch_position(position_id: str, patch: PositionPatch,
 
 
 @router.get("/{position_id}/derivation")
-async def derivation(position_id: str, db: Session = Depends(get_db)):
-    pos = db.query(Position).filter(Position.id == position_id).first()
+async def derivation(position_id: str, db: Session = Depends(get_db),
+                     username: str = Depends(get_current_username)):
+    pos = db.query(Position).filter(
+        Position.id == position_id, Position.user_id == username
+    ).first()
     if not pos:
         raise HTTPException(404, detail={"code": "not_found"})
 
@@ -56,19 +66,23 @@ async def derivation(position_id: str, db: Session = Depends(get_db)):
     mv = price * shares
     zakat = compute_zakat(mv)
 
-    snap = db.query(SnapshotModel).order_by(SnapshotModel.as_of.desc()).first()
+    snap = db.query(SnapshotModel).filter(
+        SnapshotModel.user_id == username
+    ).order_by(SnapshotModel.as_of.desc()).first()
     try:
         if snap is None:
             raise InsufficientData("no_gold_price", "A gold-price snapshot is required.")
         quote_currency = snapshot_currency(db, snap)
         if quote_currency and any(p.currency != quote_currency for p in
-                db.query(Position).filter(Position.deleted_at.is_(None)).all()):
+                db.query(Position).filter(
+                    Position.deleted_at.is_(None), Position.user_id == username
+                ).all()):
             raise InsufficientData("gold_currency_mismatch", "Gold and portfolio currencies differ.")
         try:
             gold = Decimal(snap.gold_price_per_gram)
         except (DecimalException, TypeError, ValueError):
             raise InsufficientData("invalid_gold_price", "Invalid snapshot gold price.")
-        portfolio = compute_portfolio(db, snap.ruleset, gold_override=gold)
+        portfolio = compute_portfolio(db, snap.ruleset, gold_override=gold, user_id=username)
         nisab_status = "below" if portfolio.below_nisab else "above"
         portfolio_zakat_due = str(portfolio.zakat)
         nisab_reason = None

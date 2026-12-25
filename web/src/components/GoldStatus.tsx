@@ -8,7 +8,7 @@ export function GoldStatus({ currency }: { currency?: string | null }) {
   const refresh = useMutation({
     mutationFn: refreshGold,
     onSuccess: async () => {
-      await Promise.all(["snapshots", "positions", "derivation", "portfolio"].map(
+      await Promise.all(["snapshots", "positions", "derivation", "portfolio", "whatif"].map(
         (key) => client.invalidateQueries({ queryKey: [key] })
       ));
     },

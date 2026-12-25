@@ -1,4 +1,4 @@
-from datetime import date
+﻿from datetime import date
 from decimal import Decimal
 from uuid import uuid4
 
@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
+from api.current_user import get_current_username
 from core.settings import SUPPORTED_RULESETS
 from db.models import AuditModel, SnapshotModel, get_db
 from db.util import utcnow
@@ -28,29 +29,37 @@ def serialize_snapshot(row):
 
 
 @router.get("")
-def list_snapshots(db: Session = Depends(get_db)):
-    return [{**serialize_snapshot(row), "currency": snapshot_currency(db, row)} for row in
-            db.query(SnapshotModel).order_by(SnapshotModel.as_of.desc()).all()]
+def list_snapshots(db: Session = Depends(get_db),
+                   username: str = Depends(get_current_username)):
+    rows = db.query(SnapshotModel).filter(
+        SnapshotModel.user_id == username
+    ).order_by(SnapshotModel.as_of.desc()).all()
+    return [{**serialize_snapshot(row), "currency": snapshot_currency(db, row)} for row in rows]
 
 
 @router.post("")
-def save_snapshot(body: SnapshotInput, db: Session = Depends(get_db)):
+def save_snapshot(body: SnapshotInput, db: Session = Depends(get_db),
+                  username: str = Depends(get_current_username)):
     if body.ruleset not in SUPPORTED_RULESETS:
         raise HTTPException(422, detail={"code": "ruleset_not_supported",
                                          "message": "Unsupported ruleset."})
-    return upsert_snapshot(body, db)
+    return upsert_snapshot(body, db, user_id=username)
 
 
-def upsert_snapshot(body: SnapshotInput, db: Session, *, gold_currency: str | None = None):
+def upsert_snapshot(body: SnapshotInput, db: Session, *,
+                    gold_currency: str | None = None,
+                    user_id: str = "admin"):
     day = body.as_of.isoformat()
-    row = db.query(SnapshotModel).filter(SnapshotModel.as_of == day).first()
+    row = db.query(SnapshotModel).filter(
+        SnapshotModel.as_of == day, SnapshotModel.user_id == user_id
+    ).first()
     old = serialize_snapshot(row) if row else None
     if row:
         row.gold_price_per_gram = str(body.gold_price_per_gram)
         row.ruleset = body.ruleset
         field = "snapshot.update"
     else:
-        row = SnapshotModel(id=uuid4().hex[:26], as_of=day,
+        row = SnapshotModel(id=uuid4().hex[:26], user_id=user_id, as_of=day,
                             gold_price_per_gram=str(body.gold_price_per_gram),
                             ruleset=body.ruleset, fx_rates={})
         db.add(row)
@@ -60,19 +69,21 @@ def upsert_snapshot(body: SnapshotInput, db: Session, *, gold_currency: str | No
     db.commit()
     return serialize_snapshot(row)
 
+
 @router.post("/refresh")
-async def refresh_snapshot(db: Session = Depends(get_db)):
+async def refresh_snapshot(db: Session = Depends(get_db),
+                           username: str = Depends(get_current_username)):
     try:
         price = await gold.fetch_gold_usd_per_gram()
     except gold.GoldFetchError:
         raise HTTPException(503, detail={"code": "gold_fetch_failed",
                                          "message": "Gold price refresh failed. Try again later."})
     return upsert_snapshot(SnapshotInput(gold_price_per_gram=price,
-                           ruleset="aaoifi_long_term"), db, gold_currency="USD")
+                           ruleset="aaoifi_long_term"), db,
+                           gold_currency="USD", user_id=username)
 
 
 def snapshot_currency(db: Session, row: SnapshotModel) -> str | None:
-    # Older/manual snapshots have no explicit currency and use portfolio currency.
     events = db.query(AuditModel).filter(AuditModel.field.in_(
         ["snapshot.create", "snapshot.update"])).order_by(AuditModel.id.desc())
     for event in events:
