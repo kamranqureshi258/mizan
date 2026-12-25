@@ -1,88 +1,121 @@
-﻿import { useState } from "react";
-import type { FormEvent } from "react";
+import { FormEvent, useState } from "react";
 import { login, register } from "../api/auth";
 
-type Mode = "signin" | "signup";
+type Mode = "login" | "register";
+
+const ERROR_MESSAGES: Record<string, string> = {
+  invalid_credentials: "Invalid username or password.",
+  username_taken: "That username is already taken.",
+  invalid_input: "Please enter a valid username and password.",
+  login_failed: "Could not sign in. Please try again.",
+  register_failed: "Could not create account. Please try again.",
+};
 
 export function LoginPage({ onSuccess }: { onSuccess: () => void }) {
-  const [mode, setMode] = useState<Mode>("signin");
+  const [mode, setMode] = useState<Mode>("login");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (mode === "signup") {
-      if (password.length < 8) {
-        setError("Password must be at least 8 characters.");
-        return;
-      }
-      if (password !== confirm) {
-        setError("Passwords do not match.");
-        return;
-      }
-    }
-    setBusy(true);
+    setSubmitting(true);
     try {
-      if (mode === "signup") {
-        await register(username, password);
+      if (mode === "login") {
+        await login(username.trim(), password);
       } else {
-        await login(username, password);
+        await register(username.trim(), password);
       }
       onSuccess();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "failed";
-      if (msg === "invalid_credentials") setError("Invalid username or password.");
-      else if (msg === "username_taken") setError("That username is already taken.");
-      else if (msg === "invalid_input") setError("Username 3-32 chars (letters, digits, . _ -); password at least 8 chars.");
-      else setError("Request failed. Try again.");
+      const code = err instanceof Error ? err.message : "login_failed";
+      setError(ERROR_MESSAGES[code] ?? code);
     } finally {
-      setBusy(false);
+      setSubmitting(false);
     }
   }
 
   return (
     <div className="login-shell">
       <div className="login-card">
-        <div className="login-brand">
-          <span className="brand-mark">M</span>
+        <div className="login-wordmark">Mizan</div>
+
+        <div className="segmented-tabs" role="tablist" aria-label="Authentication mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "login"}
+            className={`segmented-tab${mode === "login" ? " is-active" : ""}`}
+            onClick={() => {
+              setMode("login");
+              setError(null);
+            }}
+          >
+            Sign in
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "register"}
+            className={`segmented-tab${mode === "register" ? " is-active" : ""}`}
+            onClick={() => {
+              setMode("register");
+              setError(null);
+            }}
+          >
+            Create account
+          </button>
+        </div>
+
+        <form className="login-form" onSubmit={handleSubmit}>
           <div>
-            <div className="brand-name">Mizan</div>
-            <div className="brand-sub">Halal Portfolio Ledger</div>
-          </div>
-        </div>
-        <div className="login-tabs">
-          <button type="button" className={mode === "signin" ? "active" : ""} onClick={() => { setMode("signin"); setError(null); }}>Sign in</button>
-          <button type="button" className={mode === "signup" ? "active" : ""} onClick={() => { setMode("signup"); setError(null); }}>Create account</button>
-        </div>
-        <h1>{mode === "signup" ? "Create account" : "Sign in"}</h1>
-        <p className="login-copy">
-          {mode === "signup" ? "Set up a private workspace for your portfolio." : "Enter your credentials to open your portfolio workspace."}
-        </p>
-        <form onSubmit={handleSubmit} className="login-form">
-          <label>
-            Username
-            <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoFocus required />
-          </label>
-          <label>
-            Password
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "signup" ? "new-password" : "current-password"} required />
-          </label>
-          {mode === "signup" && (
-            <label>
-              Confirm password
-              <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />
+            <label className="field-label" htmlFor="login-username">
+              Username
             </label>
+            <input
+              id="login-username"
+              className="input"
+              type="text"
+              autoComplete="username"
+              required
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <label className="field-label" htmlFor="login-password">
+              Password
+            </label>
+            <input
+              id="login-password"
+              className="input"
+              type="password"
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+
+          {error && (
+            <div className="banner-error" role="alert">
+              {error}
+            </div>
           )}
-          {error && <div className="login-error" role="alert">{error}</div>}
-          <button type="submit" className="login-submit" disabled={busy}>
-            {busy ? "Working…" : mode === "signup" ? "Create account" : "Sign in"}
+
+          <button type="submit" className="btn btn-primary btn-full" disabled={submitting}>
+            {submitting
+              ? mode === "login"
+                ? "Signing in…"
+                : "Creating account…"
+              : mode === "login"
+                ? "Sign in"
+                : "Create account"}
           </button>
         </form>
-        <p className="login-footnote">Decision support only. Not a fatwa, not investment advice.</p>
       </div>
     </div>
   );
