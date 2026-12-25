@@ -21,8 +21,7 @@ export function PositionEditForm({ position, field, notify }: {
     },
     onError: (cause: unknown) => {
       if (cause instanceof ApiError && cause.status === 409) {
-        notify("Changed elsewhere. Reloading the latest position; review and try again.");
-        setEditing(false);
+        setError("This position changed elsewhere. Your draft is kept; review it and save again.");
         void Promise.all(["positions", "derivation", "portfolio", "whatif"].map(
           (key) => client.invalidateQueries({ queryKey: [key] })
         ));

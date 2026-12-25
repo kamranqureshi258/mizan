@@ -32,3 +32,4 @@ Import and what-if interfaces remain deferred.
 - Docker build, HTTP routes and restart persistence passed locally on
   2026-12-24. Concurrent Compose startup produced a container-name conflict.
 - Concurrent Compose commands can encounter an expected container-name conflict.
+- Historical portfolio valuation deltas: API does not yet persist portfolio snapshots over time, so KPI card shows 'No prior snapshot' instead of a fake delta.

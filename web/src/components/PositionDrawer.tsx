@@ -38,7 +38,7 @@ export function PositionDrawer({ position, onClose, notify }: {
             {missing.length ? <p className="warning">Missing {missing.join(" and ")}. Add the inputs to calculate purification.</p>
               : <EquationRenderer terms={data.purification.terms} result={data.purification.result} currency={position.currency} />}
             {missing.map((field) => field === "dividend" || field === "ratio"
-              ? <PositionEditForm key={field + position.version} position={position} field={field} notify={notify} /> : null)}
+              ? <PositionEditForm key={field} position={position} field={field} notify={notify} /> : null)}
           </section>
           <section className="calculation-card">
             <span className="section-number">§02</span><h3>Zakat component</h3>
@@ -47,7 +47,7 @@ export function PositionDrawer({ position, onClose, notify }: {
                 { label: "Market value", value: data.zakat.base_result, unit: "money", currency: position.currency },
                 { label: "Rate", value: data.zakat.rate, unit: "ratio" },
               ]} result={data.zakat.result} currency={position.currency} />}
-            <PositionEditForm key={"price" + position.version} position={position} field="price" notify={notify} />
+            <PositionEditForm key="price" position={position} field="price" notify={notify} />
             {data.zakat.portfolio_nisab_status === "below" ? <p className="warning">
               No portfolio zakat due — portfolio below nisab. Component if above threshold: {formatMoney(data.zakat.result, position.currency)}.
             </p> : data.zakat.portfolio_nisab_status === "above" ? <p className="status good receipt-status">
