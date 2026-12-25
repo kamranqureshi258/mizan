@@ -207,3 +207,8 @@ web/           React + Vite ledger, drawer and equation renderer
 ## License
 
 MIT â€” see LICENSE
+
+Verified 2026-12-25 at https://mizan-production-c0f1056f.up.railway.app:
+- `/api/health` returns `{"status":"ok","db":"ok","version":"0.3.0"}`
+- `/api/positions` returns `401` without credentials and `200` with them
+- Imported position and snapshot persist across `railway redeploy` (SQLite volume mounted at `/data`)
