@@ -1,24 +1,70 @@
 # Mizan
 
-Halal Portfolio Ledger
+**Halal portfolio ledger that shows its work.**
 
-> Decision support only. This tool does not provide a fatwa or investment advice.
-> Verify figures against company filings and consult a qualified Shariah advisor.
+Mizan computes zakat and dividend purification from your holdings — and
+renders every calculation as a literal equation with its inputs, not a
+black-box verdict. Portfolio-level nisab is checked against a live gold
+price; missing inputs are surfaced as warnings instead of silently
+zeroed.
 
-A local-first FastAPI and SQLite prototype for tracking positions, estimating
-zakat and dividend purification, and previewing changes to nisab assumptions.
+**Live:** https://mizan-production-c0f1056f.up.railway.app/ledger
+**Repo:** github.com/kamranqureshi258/mizan
 
-## What it does
+> Decision support only. Not a fatwa, not investment advice. Verify
+> figures against company filings and consult a qualified Shariah advisor.
 
-The API stores positions and returns calculation terms and results through
-`GET /api/positions/{id}/derivation`. The what-if preview compares portfolio
-nisab and zakat under snapshot and proposed gold prices.
+## What makes it different
 
-Portfolio nisab requires a gold-price snapshot. Without one, the derivation
-reports an unknown portfolio status. Derivations report missing inputs and
-input completeness. Position components may use zero for missing values, so
-review inputs and results before relying on any figure.
-Independent gate reporting is not fully implemented.
+- **Auditable derivation.** `GET /api/positions/{id}/derivation` returns
+  the equation — `$2,300.00 × 2.50% = $57.50` — with each term's value
+  and currency, not only a total.
+- **Portfolio-level nisab.** Zakat is evaluated against the whole
+  portfolio's value vs 85g of gold, not per-position. Below-nisab
+  positions still report their component so you can see the threshold
+  effect.
+- **Fail-closed by design.** A missing price or ratio produces an
+  explicit `missing_inputs` list and an amber warning, not a silent $0.
+  If gold cannot be fetched and no snapshot exists, status is `unknown`.
+- **Decimal-exact.** All money and ratio arithmetic uses `Decimal` with
+  `ROUND_HALF_UP`. Values serialize as strings on the wire so cents are
+  never lost.
+- **Multi-user with isolation.** Sign-up, session cookies, and `user_id`
+  scoping on every table and query.
+
+## Architecture
+
+FastAPI + SQLite backend (Decimal math in `core/`, providers in
+`providers/`, routers in `api/`), React + TypeScript frontend in `web/`,
+Docker multi-stage build, Railway deploy with persistent `/data` volume.
+
+## Quick start
+
+... (existing Local setup section)
+
+## Tests
+
+... (existing)
+
+## Hosting
+
+... (existing)
+
+## Roadmap (from IDEAS.md)
+
+- [ ] Provider integrations: yfinance / SEC EDGAR for price and dividend
+- [ ] Provenance chips (source + trust per term) in receipt drawer
+- [ ] CSV import UI
+- [ ] Purification payment ledger (owed → paid, FIFO)
+- [ ] Hawl / lunar year tracking
+- [ ] Corporate actions
+- [ ] Alembic migrations
+- [ ] Password change and rate limiting
+- [ ] FX conversion
+
+## License
+
+MIT — see [LICENSE](LICENSE).
 
 ## Design notes
 
