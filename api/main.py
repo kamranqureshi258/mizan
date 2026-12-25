@@ -11,10 +11,11 @@ from api.import_router import router as import_router
 from api.positions_router import router as positions_router
 from api.portfolio_router import router as portfolio_router
 from api.whatif_router import router as whatif_router
-from api.basic_auth import BasicAuthMiddleware
+from api.session_auth import SessionAuthMiddleware
+from api.auth_router import router as auth_router
 from db.models import Base, engine, get_db
 
-APP_VERSION = "0.4.0"
+APP_VERSION = "0.5.0"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -41,7 +42,8 @@ app = FastAPI(
     docs_url=None if os.getenv("ENV") == "prod" else "/docs",
 )
 
-app.add_middleware(BasicAuthMiddleware)
+app.add_middleware(SessionAuthMiddleware)
+app.include_router(auth_router)
 app.include_router(snapshots_router)
 app.include_router(import_router)
 app.include_router(positions_router)

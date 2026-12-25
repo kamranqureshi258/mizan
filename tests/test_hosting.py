@@ -1,4 +1,4 @@
-﻿"""Basic auth middleware tests."""
+"""Basic auth middleware tests."""
 
 
 def test_health_no_auth_needed(client, monkeypatch):
@@ -13,7 +13,6 @@ def test_positions_requires_auth(client, monkeypatch):
     monkeypatch.setenv("BASIC_AUTH_PASS", "secret")
     r = client.get("/api/positions")
     assert r.status_code == 401
-    assert r.headers["www-authenticate"].startswith("Basic")
 
 
 def test_positions_wrong_password(client, monkeypatch):
