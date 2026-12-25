@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import Decimal from "decimal.js";
 import { getDerivation, getPortfolio, listPositions, loadSamplePortfolio } from "./api/client";
 import { GoldStatus } from "./components/GoldStatus";
 import { PortfolioSummary } from "./components/PortfolioSummary";
@@ -46,16 +45,14 @@ export default function App() {
   });
   const selected = positions.data?.find((p) => p.id === selectedId);
   const empty = positions.data?.length === 0;
-  const zero = !!portfolio.data && !portfolio.data.mixed_currency && new Decimal(portfolio.data.total_value).isZero();
   const loading = positions.isLoading || derivations.some((q) => q.isLoading);
   const receipts = derivations.map((q) => q.data);
   return <div className="dashboard" data-theme={dark ? "dark" : "light"}>
     <header className="topbar"><div className="topbar-inner">
       <h1 className="wordmark">Mizan</h1>
       <div className="header-actions">
-        {empty && <button onClick={() => sample.mutate()} disabled={sample.isPending}>Load sample portfolio</button>}
         <GoldStatus currency={portfolio.data?.currency} />
-        <button aria-pressed={dark} onClick={() => setDark(!dark)}>{dark ? "Light mode" : "Dark mode"}</button>
+        <button className="ghost-button" aria-pressed={dark} onClick={() => setDark(!dark)}>{dark ? "Light mode" : "Dark mode"}</button>
       </div>
     </div></header>
     <main className="page">
@@ -64,19 +61,23 @@ export default function App() {
           <section className="ledger-panel" aria-labelledby="ledger-heading">
             <div className="panel-heading"><SectionHeading number="01" id="ledger-heading">Positions</SectionHeading>
               <div className="header-actions"><span className="count-text">{positions.data?.length ?? "—"} holdings</span>
-                <button onClick={() => setAdding(true)}>Add position</button></div></div>
-            {(empty || zero) && <div className="welcome-card">
+                <button className="primary-button" onClick={() => setAdding(true)}>Add position</button></div></div>
+            {empty && <div className="welcome-card">
               <h3>Add your first holding</h3><p>Explore the ledger with a sample portfolio.</p>
-              <button onClick={() => sample.mutate()} disabled={sample.isPending}>
+              <button className="primary-button" onClick={() => sample.mutate()} disabled={sample.isPending}>
                 {sample.isPending ? "Loading…" : "Load sample portfolio"}</button>
             </div>}
             {positions.isLoading && <p className="panel-message" role="status">Loading positions…</p>}
             {positions.isError && <div className="panel-message error" role="alert">Could not load positions. <button onClick={() => void positions.refetch()}>Try again</button></div>}
             {positions.data && <LedgerTable positions={positions.data} onSelect={(p) => setSelectedId(p.id)} />}
+            {positions.data?.some((p) => p.price == null) && <p className="notice" role="status">
+              Unpriced holdings are excluded from market value and nisab calculations until a price is added.</p>}
           </section>
-          {positions.data?.some((p) => p.price == null) && <p className="notice" role="status">
-            Unpriced holdings are excluded from market value and nisab calculations until a price is added.</p>}
-          <Allocation positions={positions.data ?? []} portfolio={portfolio.data} derivations={receipts} loading={loading} />
+          <Allocation positions={positions.data ?? []} portfolio={portfolio.data} derivations={receipts} loading={loading}
+            onAddPrice={() => {
+              const unpriced = positions.data?.find((p) => p.price == null) ?? positions.data?.[0];
+              if (unpriced) setSelectedId(unpriced.id);
+            }} onLoadSample={() => sample.mutate()} samplePending={sample.isPending} />
         </div>
         <aside className="report-side" aria-label="Portfolio analysis">
           {portfolio.isError && <p role="alert" className="error">Could not load the portfolio summary.</p>}

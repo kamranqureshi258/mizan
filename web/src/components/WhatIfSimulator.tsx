@@ -33,6 +33,7 @@ export function WhatIfSimulator({ currency }: { currency?: string | null }) {
     <p className="feature-copy">Explore a gold-price scenario without changing your saved snapshot.</p>
     <label className="slider-label" htmlFor="gold-scenario">Gold price per gram
       <strong>{formatMoney(slider, quoteCurrency)}</strong></label>
+    {snapshot && (slider !== debounced || preview.isFetching) && <p className="recalculating" role="status">Recalculating…</p>}
     <input id="gold-scenario" type="range" min="40" max="250" step="0.01" value={slider}
       onChange={(event) => { setEdited(true); setDraft(event.target.value); }} />
     <div className="range-labels"><span>{formatMoney("40", quoteCurrency)}</span><span>{formatMoney("250", quoteCurrency)}</span></div>
@@ -42,7 +43,7 @@ export function WhatIfSimulator({ currency }: { currency?: string | null }) {
     {result && <div className="scenario-results" aria-live="polite">
       <div><span>Nisab threshold</span><strong>{formatMoney(result.nisab_before, quoteCurrency)} → {formatMoney(result.nisab_after, quoteCurrency)}</strong></div>
       <div><span>Portfolio zakat</span><strong>{formatMoney(result.zakat_before, quoteCurrency)} → {formatMoney(result.zakat_after, quoteCurrency)}</strong></div>
-      <div><span>Zakat delta</span><strong>{formatMoney(result.zakat_delta, quoteCurrency)}</strong></div>
+      <div className={new Decimal(result.zakat_delta).isZero() ? "" : "delta-highlight"}><span>Zakat delta</span><strong>{formatMoney(result.zakat_delta, quoteCurrency)}</strong></div>
     </div>}
   </section>;
 }
