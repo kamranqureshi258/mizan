@@ -15,13 +15,13 @@ export function GoldStatus({ currency }: { currency?: string | null }) {
   });
   const latest = snapshots.data?.[0];
   return (
-    <div className="gold-status">
+    <div className="gold-meta">
       <span className="gold-quote">
         {snapshots.isLoading ? "Loading gold price…" : latest
           ? `gold ${formatMoney(latest.gold_price_per_gram, latest.currency ?? currency ?? undefined)}/g · ${latest.as_of}`
           : "gold unavailable"}
       </span>
-      <button className="ghost-button" disabled={refresh.isPending} onClick={() => refresh.mutate()}>
+      <button className="btn btn-secondary" disabled={refresh.isPending} onClick={() => refresh.mutate()}>
         {refresh.isPending ? "Refreshing…" : "Refresh"}
       </button>
       {refresh.isError && <span className="error" role="alert">Gold refresh failed. Try again later.</span>}

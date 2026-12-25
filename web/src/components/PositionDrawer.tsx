@@ -24,11 +24,11 @@ export function PositionDrawer({ position, onClose, notify }: {
   return <div className="drawer-layer">
     <div className="drawer-backdrop" onClick={onClose} aria-hidden="true" />
     <aside className="drawer" role="dialog" aria-modal="true" aria-label={position.ticker + " calculation receipt"}>
-      <header className="drawer-header">
+      <div className="drawer-head">
         <div><span className="receipt-caption">Calculation receipt</span><h2>{position.ticker}</h2>
           <p className="receipt-meta">{formatShares(position.shares)} shares · {position.currency} · {data?.as_of ?? "No snapshot"}</p></div>
-        <button ref={closeRef} className="close-button" onClick={onClose} aria-label="Close calculation receipt">×</button>
-      </header>
+        <button ref={closeRef} className="btn btn-secondary" onClick={onClose} aria-label="Close calculation receipt">×</button>
+      </div>
       <div className="drawer-content">
         {isLoading && <p role="status">Loading derivation…</p>}
         {error && <p className="error" role="alert">Failed to load derivation. <button onClick={() => void refetch()}>Retry</button></p>}

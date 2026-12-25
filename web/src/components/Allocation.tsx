@@ -16,7 +16,7 @@ export function Allocation({ positions, portfolio, derivations, loading, onAddPr
   const currency = portfolio?.currency ?? undefined;
   const complete = !loading && !mixed && derivations.every((d) => d && !d.purification.missing_inputs.length);
   const owed = complete ? derivations.reduce((sum, d) => sum.plus(d?.purification.result ?? "0"), new Decimal(0)).toFixed(2) : null;
-  return <section className="feature-card allocation" aria-labelledby="allocation-heading">
+  return <section className="allocation" aria-labelledby="allocation-heading">
     <SectionHeading number="03" id="allocation-heading">Market allocation</SectionHeading>
     {mixed ? <p className="warning">Allocation requires a single currency.</p> : total.gt(0) ? <>
       <div className="allocation-list">{priced.map((p) => <div className="allocation-item" key={p.id}>
@@ -29,7 +29,7 @@ export function Allocation({ positions, portfolio, derivations, loading, onAddPr
         <div><span>Nisab</span><strong>{portfolio?.status !== "ok" ? "Unknown" : portfolio.below_nisab ? "Below" : "Above"}</strong></div>
       </div>
     </> : <div className="allocation-empty"><span>No priced holdings yet</span>
-      <button className={positions.length ? "view-button" : "primary-button"} disabled={samplePending && !positions.length}
+      <button className={positions.length ? "btn btn-secondary" : "btn btn-primary"} disabled={samplePending && !positions.length}
         onClick={positions.length ? onAddPrice : onLoadSample}>{positions.length ? "Add price" : "Load sample portfolio"}</button>
     </div>}
     {unpriced > 0 && total.gt(0) && <p className="feature-copy">{unpriced} unpriced {unpriced === 1 ? "holding is" : "holdings are"} excluded.</p>}

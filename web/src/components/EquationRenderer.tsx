@@ -14,11 +14,11 @@ export function EquationRenderer({ terms, result, currency }: {
   terms: Term[]; result: string | null; currency?: string;
 }) {
   return <div className="equation" aria-label="Calculation">
-    {terms.map((term, index) => <div className="equation-row" key={term.label + index}>
+    {terms.map((term, index) => <div className="receipt-row" key={term.label + index}>
       <span className="term-label">{term.label}</span>
-      <span className="term-value">{index > 0 ? "× " : ""}{renderTerm(term)}</span>
+      <span className="num">{index > 0 ? "Ã— " : ""}{renderTerm(term)}</span>
     </div>)}
-    <div className="equation-row equation-total"><span>TOTAL</span>
-      <span className="term-value">{formatMoney(result, currency)}</span></div>
+    <div className="receipt-total"><span>TOTAL</span>
+      <span className="num">{formatMoney(result, currency)}</span></div>
   </div>;
 }

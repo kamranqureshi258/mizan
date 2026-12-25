@@ -63,10 +63,10 @@ export function AddPositionModal({ onClose, notify }: { onClose: () => void; not
       setError(imported.current ? `Position created, but details were not saved. ${message}` : message);
     },
   });
-  return <div className="modal-layer"><div className="modal-backdrop" onClick={onClose} />
-    <section className="position-modal" role="dialog" aria-modal="true" aria-labelledby="add-heading">
+  return <div className="modal-backdrop" onClick={onClose}>
+    <section onClick={e => e.stopPropagation()} className="modal" role="dialog" aria-modal="true" aria-labelledby="add-heading">
       <div className="feature-heading"><div><h2 id="add-heading">Add position</h2></div>
-        <button className="view-button" onClick={onClose} aria-label="Close add position">×</button></div>
+        <button className="btn btn-secondary" onClick={onClose} aria-label="Close add position">×</button></div>
       <form onSubmit={(event) => {
         event.preventDefault(); setError(null);
         if ([shares, price, dividend, ratio].some((v) => v && !/^\d+(\.\d+)?$/.test(v)) || (ratio && new Decimal(ratio).gt(1))) {
@@ -85,8 +85,8 @@ export function AddPositionModal({ onClose, notify }: { onClose: () => void; not
           <label>Ratio <small>0–1, optional</small><input value={ratio} onChange={(e) => setRatio(e.target.value)} inputMode="decimal" /></label>
         </div>
         {error && <p className="error" role="alert">{error}</p>}
-        <div className="modal-actions"><button type="button" className="view-button" onClick={onClose}>Cancel</button>
-          <button className="primary-button" disabled={mutation.isPending}>{mutation.isPending ? "Saving…" : "Save position"}</button></div>
+        <div className="modal-actions"><button type="button" className="btn btn-secondary" onClick={onClose}>Cancel</button>
+          <button className="btn btn-primary" disabled={mutation.isPending}>{mutation.isPending ? "Saving…" : "Save position"}</button></div>
       </form>
     </section>
   </div>;

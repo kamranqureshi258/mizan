@@ -40,8 +40,8 @@ export function PositionEditForm({ position, field, notify }: {
     <label htmlFor={`edit-${field}`}>{field}</label>
     <div className="input-row"><input id={`edit-${field}`} inputMode="decimal" value={value}
       onChange={(event) => { setValue(event.target.value); setError(null); }} required autoFocus />
-      <button className="primary-button" disabled={mutation.isPending}>Save</button>
-      <button className="view-button" type="button" onClick={() => setEditing(false)}>Cancel</button>
+      <button className="btn btn-primary" disabled={mutation.isPending}>Save</button>
+      <button className="btn btn-secondary" type="button" onClick={() => setEditing(false)}>Cancel</button>
     </div>
     {error && <p className="error" role="alert">{error}</p>}
   </form>;
