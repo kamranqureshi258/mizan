@@ -24,7 +24,7 @@ export function GoldPriceControl() {
       <label htmlFor="gold-price">Gold price per gram</label>
       <div className="input-row">
         <input id="gold-price" inputMode="decimal" value={gold} required
-          placeholder="Portfolio currency" onChange={(event) => {
+          placeholder="e.g. 85.00 (USD per gram)" onChange={(event) => {
             setGold(event.target.value); setSaved(false); mutation.reset();
           }} />
         <button className="primary-button" disabled={mutation.isPending}>Save</button>
