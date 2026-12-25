@@ -9,14 +9,7 @@ import { PositionDrawer } from "./components/PositionDrawer";
 import { AddPositionModal } from "./components/AddPositionModal";
 import { Allocation } from "./components/Allocation";
 import { WhatIfSimulator } from "./components/WhatIfSimulator";
-
-function LedgerMark() {
-  return <svg className="dashboard-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-    <rect width="40" height="40" rx="11" fill="#0f5132" />
-    <path d="M10 27V17l10-7 10 7v10M14 27V19l6-4 6 4v8M18 27v-6h4v6M9 30h22"
-      stroke="#f5f3ed" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>;
-}
+import { SectionHeading } from "./components/SectionHeading";
 
 export default function App() {
   const client = useQueryClient();
@@ -58,43 +51,40 @@ export default function App() {
   const receipts = derivations.map((q) => q.data);
   return <div className="dashboard" data-theme={dark ? "dark" : "light"}>
     <header className="topbar"><div className="topbar-inner">
-      <div className="brand"><LedgerMark /><span>Mizan</span></div>
+      <h1 className="wordmark">Mizan</h1>
       <div className="header-actions">
-        {empty && <button className="view-button" onClick={() => sample.mutate()} disabled={sample.isPending}>Load sample portfolio</button>}
-        <button className="view-button" aria-pressed={dark} onClick={() => setDark(!dark)}>{dark ? "Light mode" : "Dark mode"}</button>
+        {empty && <button onClick={() => sample.mutate()} disabled={sample.isPending}>Load sample portfolio</button>}
+        <GoldStatus currency={portfolio.data?.currency} />
+        <button aria-pressed={dark} onClick={() => setDark(!dark)}>{dark ? "Light mode" : "Dark mode"}</button>
       </div>
     </div></header>
     <main className="page">
-      <div className="page-heading">
-        <div><div className="eyebrow"><span className="heading-rule" /> Portfolio workspace</div>
-          <h1>Mizan</h1><p className="page-description">A clear view of holdings, zakat and purification.</p></div>
-        <GoldStatus currency={portfolio.data?.currency} />
+      <div className="report-layout">
+        <div className="report-main">
+          <section className="ledger-panel" aria-labelledby="ledger-heading">
+            <div className="panel-heading"><SectionHeading number="01" id="ledger-heading">Positions</SectionHeading>
+              <div className="header-actions"><span className="count-text">{positions.data?.length ?? "—"} holdings</span>
+                <button onClick={() => setAdding(true)}>Add position</button></div></div>
+            {(empty || zero) && <div className="welcome-card">
+              <h3>Add your first holding</h3><p>Explore the ledger with a sample portfolio.</p>
+              <button onClick={() => sample.mutate()} disabled={sample.isPending}>
+                {sample.isPending ? "Loading…" : "Load sample portfolio"}</button>
+            </div>}
+            {positions.isLoading && <p className="panel-message" role="status">Loading positions…</p>}
+            {positions.isError && <div className="panel-message error" role="alert">Could not load positions. <button onClick={() => void positions.refetch()}>Try again</button></div>}
+            {positions.data && <LedgerTable positions={positions.data} onSelect={(p) => setSelectedId(p.id)} />}
+          </section>
+          {positions.data?.some((p) => p.price == null) && <p className="notice" role="status">
+            Unpriced holdings are excluded from market value and nisab calculations until a price is added.</p>}
+          <Allocation positions={positions.data ?? []} portfolio={portfolio.data} derivations={receipts} loading={loading} />
+        </div>
+        <aside className="report-side" aria-label="Portfolio analysis">
+          {portfolio.isError && <p role="alert" className="error">Could not load the portfolio summary.</p>}
+          <PortfolioSummary portfolio={portfolio.data} derivations={receipts} loading={loading} />
+          <WhatIfSimulator currency={portfolio.data?.currency} />
+        </aside>
       </div>
-      {portfolio.isError && <p role="alert" className="error">Could not load the portfolio summary.</p>}
-      {(empty || zero) && <section className="welcome-card">
-        <div><span className="section-index">Getting started</span><h2>Add your first holding</h2>
-          <p>Start your ledger with a position or explore with sample holdings.</p></div>
-        <div className="welcome-actions"><button className="primary-button" onClick={() => setAdding(true)}>Add position</button>
-          <button className="view-button" disabled={sample.isPending} onClick={() => sample.mutate()}>{sample.isPending ? "Loading…" : "Load sample portfolio"}</button></div>
-      </section>}
-      {positions.data?.some((p) => p.price == null) && <p className="warning" role="status">
-        Unpriced holdings are excluded from market value and nisab calculations until a price is added.
-      </p>}
-      <PortfolioSummary portfolio={portfolio.data} derivations={receipts} loading={loading} />
-      <div className="feature-grid">
-        <Allocation positions={positions.data ?? []} portfolio={portfolio.data} derivations={receipts} loading={loading} />
-        <WhatIfSimulator currency={portfolio.data?.currency} />
-      </div>
-      <section className="ledger-panel" aria-labelledby="ledger-heading">
-        <div className="panel-heading"><div><span className="section-index">Ledger / Holdings</span><h2 id="ledger-heading">Positions</h2></div>
-          <div className="header-actions">{positions.data && <span className="count-pill">{positions.data.length} positions</span>}
-            <button className="primary-button" onClick={() => setAdding(true)}>Add position</button></div></div>
-        {positions.isLoading && <p className="panel-message" role="status">Loading positions…</p>}
-        {positions.isError && <div className="panel-message error" role="alert">Could not load positions. <button onClick={() => void positions.refetch()}>Try again</button></div>}
-        {positions.data && <LedgerTable positions={positions.data} onSelect={(p) => setSelectedId(p.id)} />}
-      </section>
-      <footer className="disclaimer"><span className="disclaimer-icon" aria-hidden="true">i</span>
-        <p>Decision support only. Verify figures with a qualified Shariah advisor. This tool does not provide a fatwa or investment advice.</p></footer>
+      <footer className="disclaimer">Decision support only. Verify figures with a qualified Shariah advisor. This tool does not provide a fatwa or investment advice.</footer>
     </main>
     {selected && <PositionDrawer position={selected} onClose={closeDrawer} notify={setToast} />}
     {adding && <AddPositionModal onClose={closeModal} notify={setToast} />}

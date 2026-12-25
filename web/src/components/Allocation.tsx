@@ -1,8 +1,9 @@
 import Decimal from "decimal.js";
 import type { Position, Portfolio, Derivation } from "../api/types";
+import { SectionHeading } from "./SectionHeading";
 import { formatMoney } from "../lib/money";
 
-const colors = ["#0f5132", "#39825d", "#78a77a", "#b1c99a", "#d4ac62", "#658679"];
+const colors = ["#1a3050", "#456283", "#768ba1", "#9b9b89", "#b3905d", "#55534b"];
 export function Allocation({ positions, portfolio, derivations, loading }: {
   positions: Position[]; portfolio?: Portfolio; derivations: (Derivation | undefined)[]; loading: boolean;
 }) {
@@ -16,8 +17,7 @@ export function Allocation({ positions, portfolio, derivations, loading }: {
   const complete = !loading && !mixed && derivations.every((d) => d && !d.purification.missing_inputs.length);
   const owed = complete ? derivations.reduce((sum, d) => sum.plus(d?.purification.result ?? "0"), new Decimal(0)).toFixed(2) : null;
   return <section className="feature-card allocation" aria-labelledby="allocation-heading">
-    <div className="feature-heading"><div><span className="section-index">Holdings mix</span>
-      <h2 id="allocation-heading">Market allocation</h2></div></div>
+    <SectionHeading number="03" id="allocation-heading">Market allocation</SectionHeading>
     {mixed ? <p className="warning">Allocation requires a single currency.</p> : total.gt(0) ? <>
       <div className="allocation-bar" aria-label="Market value allocation">
         {priced.map((p, i) => <span key={p.id} style={{ width: `${p.value.div(total).times(100).toNumber()}%`, background: colors[i % colors.length] }}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Decimal from "decimal.js";
 import { useQuery } from "@tanstack/react-query";
 import { listSnapshots, previewWhatIf } from "../api/client";
+import { SectionHeading } from "./SectionHeading";
 import { formatMoney } from "../lib/money";
 
 export function WhatIfSimulator({ currency }: { currency?: string | null }) {
@@ -26,8 +27,7 @@ export function WhatIfSimulator({ currency }: { currency?: string | null }) {
   const result = slider === debounced ? preview.data : undefined;
   const quoteCurrency = snapshot?.currency ?? currency ?? "USD";
   return <section className="feature-card simulator" aria-labelledby="sim-heading">
-    <div className="feature-heading"><div><span className="section-index">Scenario lab</span>
-      <h2 id="sim-heading">What-if simulator</h2></div>
+    <div className="feature-heading"><SectionHeading number="04" id="sim-heading">What-if simulator</SectionHeading>
       {result?.nisab_threshold_crossed && <span className="status amber">Crosses nisab</span>}
     </div>
     <p className="feature-copy">Explore a gold-price scenario without changing your saved snapshot.</p>

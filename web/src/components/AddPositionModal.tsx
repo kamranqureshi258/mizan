@@ -65,7 +65,7 @@ export function AddPositionModal({ onClose, notify }: { onClose: () => void; not
   });
   return <div className="modal-layer"><div className="modal-backdrop" onClick={onClose} />
     <section className="position-modal" role="dialog" aria-modal="true" aria-labelledby="add-heading">
-      <div className="feature-heading"><div><span className="section-index">New holding</span><h2 id="add-heading">Add position</h2></div>
+      <div className="feature-heading"><div><h2 id="add-heading">Add position</h2></div>
         <button className="view-button" onClick={onClose} aria-label="Close add position">×</button></div>
       <form onSubmit={(event) => {
         event.preventDefault(); setError(null);

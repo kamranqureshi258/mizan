@@ -25,7 +25,7 @@ export function PositionDrawer({ position, onClose, notify }: {
     <div className="drawer-backdrop" onClick={onClose} aria-hidden="true" />
     <aside className="drawer" role="dialog" aria-modal="true" aria-label={position.ticker + " calculation receipt"}>
       <header className="drawer-header">
-        <div><span className="eyebrow">Calculation receipt</span><h2>{position.ticker}</h2>
+        <div><span className="receipt-caption">Calculation receipt</span><h2>{position.ticker}</h2>
           <p className="receipt-meta">{formatShares(position.shares)} shares · {position.currency} · {data?.as_of ?? "No snapshot"}</p></div>
         <button ref={closeRef} className="close-button" onClick={onClose} aria-label="Close calculation receipt">×</button>
       </header>
@@ -34,14 +34,14 @@ export function PositionDrawer({ position, onClose, notify }: {
         {error && <p className="error" role="alert">Failed to load derivation. <button onClick={() => void refetch()}>Retry</button></p>}
         {data && <>
           <section className="calculation-card">
-            <span className="section-index">01 / Calculation</span><h3>Purification</h3>
+            <span className="section-number">§01</span><h3>Purification</h3>
             {missing.length ? <p className="warning">Missing {missing.join(" and ")}. Add the inputs to calculate purification.</p>
               : <EquationRenderer terms={data.purification.terms} result={data.purification.result} currency={position.currency} />}
             {missing.map((field) => field === "dividend" || field === "ratio"
               ? <PositionEditForm key={field + position.version} position={position} field={field} notify={notify} /> : null)}
           </section>
           <section className="calculation-card">
-            <span className="section-index">02 / Calculation</span><h3>Zakat component</h3>
+            <span className="section-number">§02</span><h3>Zakat component</h3>
             {position.price == null ? <p className="warning">A price is needed to calculate this component.</p> :
               <EquationRenderer terms={[
                 { label: "Market value", value: data.zakat.base_result, unit: "money", currency: position.currency },
