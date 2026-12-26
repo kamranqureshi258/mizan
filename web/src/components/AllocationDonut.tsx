@@ -2,6 +2,7 @@ import { useState } from "react";
 import Decimal from "decimal.js";
 import type { Position } from "../api/types";
 import { formatMoney } from "../lib/money";
+import { handleSpotlightMove } from "../lib/spotlight";
 
 interface AllocationDonutProps {
   positions: Position[];
@@ -11,10 +12,12 @@ interface AllocationDonutProps {
 }
 
 const SEGMENT_COLORS = [
-  "var(--ink)",
-  "var(--ink-secondary)",
-  "var(--ink-muted)",
-  "var(--hairline)",
+  "var(--seg-1)",
+  "var(--seg-2)",
+  "var(--seg-3)",
+  "var(--seg-4)",
+  "var(--seg-5)",
+  "var(--seg-6)",
 ];
 
 export function AllocationDonut({
@@ -39,7 +42,7 @@ export function AllocationDonut({
 
   if (priced.length === 0 || total.lte(0)) {
     return (
-      <section className="surface-card" aria-label="Allocation">
+      <section className="surface-card spotlight-card" onMouseMove={handleSpotlightMove} aria-label="Allocation">
         <h2 className="card-title">Allocation</h2>
         <div className="donut-empty">
           <p className="card-desc">No priced holdings yet</p>
@@ -51,7 +54,7 @@ export function AllocationDonut({
     );
   }
 
-  const radius = 54;
+  const radius = 58;
   const circumference = 2 * Math.PI * radius;
   let offset = 0;
 
@@ -64,26 +67,26 @@ export function AllocationDonut({
     : "Total";
 
   return (
-    <section className="surface-card" aria-label="Allocation">
+    <section className="surface-card spotlight-card" onMouseMove={handleSpotlightMove} aria-label="Allocation">
       <h2 className="card-title">Allocation</h2>
       <p className="card-desc">Hover to inspect · click to open receipt.</p>
 
       <div className="donut-layout">
         <div className="donut-svg-wrap">
           <svg
-            width="140"
-            height="140"
-            viewBox="0 0 140 140"
+            width="148"
+            height="148"
+            viewBox="0 0 148 148"
             role="img"
             aria-label="Holdings allocation chart"
           >
             <circle
-              cx="70"
-              cy="70"
+              cx="74"
+              cy="74"
               r={radius}
               fill="none"
               stroke="var(--field)"
-              strokeWidth="8"
+              strokeWidth="10"
             />
             {priced.map((item, idx) => {
               const fraction = item.value.div(total).toNumber();
@@ -98,16 +101,16 @@ export function AllocationDonut({
                 <circle
                   key={item.position.id}
                   className="donut-segment"
-                  cx="70"
-                  cy="70"
+                  cx="74"
+                  cy="74"
                   r={radius}
                   fill="none"
                   stroke={color}
-                  strokeWidth={isHovered ? 11 : 8}
-                  opacity={isDimmed ? 0.3 : 1}
+                  strokeWidth={isHovered ? 14 : 10}
+                  opacity={isDimmed ? 0.28 : 1}
                   strokeDasharray={`${dashLength} ${circumference}`}
                   strokeDashoffset={dashOffset}
-                  transform="rotate(-90 70 70)"
+                  transform="rotate(-90 74 74)"
                   onMouseEnter={() => setHoveredId(item.position.id)}
                   onMouseLeave={() => setHoveredId(null)}
                   onClick={() => onSelectPosition(item.position.id)}

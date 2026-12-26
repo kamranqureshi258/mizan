@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 import type { Derivation, Portfolio, Position } from "../api/types";
 import { formatMoney } from "../lib/money";
+import { handleSpotlightMove } from "../lib/spotlight";
 
 interface KpiStripProps {
   portfolio: Portfolio | undefined;
@@ -119,8 +120,9 @@ export function KpiStrip({ portfolio, positions, derivations }: KpiStripProps) {
 
   return (
     <section className="kpi-strip" aria-label="Portfolio summary">
-      <div className="kpi-cell">
+      <div className="kpi-cell spotlight-card" onMouseMove={handleSpotlightMove}>
         <div className="kpi-label-row">
+          <span className="kpi-dot" aria-hidden="true" />
           <span>Portfolio value</span>
           <InfoBadge formula="Sum of (shares × price) across all priced holdings." />
         </div>
@@ -128,8 +130,9 @@ export function KpiStrip({ portfolio, positions, derivations }: KpiStripProps) {
         <div className="kpi-sub">{valueSub}</div>
       </div>
 
-      <div className="kpi-cell">
+      <div className="kpi-cell spotlight-card is-gold" onMouseMove={handleSpotlightMove}>
         <div className="kpi-label-row">
+          <span className="kpi-dot is-gold" aria-hidden="true" />
           <span>Nisab threshold</span>
           <InfoBadge formula="85g × gold price per gram." />
         </div>
@@ -137,8 +140,9 @@ export function KpiStrip({ portfolio, positions, derivations }: KpiStripProps) {
         <div className="kpi-sub tabular">{nisabSub}</div>
       </div>
 
-      <div className="kpi-cell">
+      <div className="kpi-cell spotlight-card is-positive" onMouseMove={handleSpotlightMove}>
         <div className="kpi-label-row">
+          <span className="kpi-dot is-positive" aria-hidden="true" />
           <span>Zakat due</span>
           <InfoBadge formula="2.5% × portfolio value when above nisab; $0.00 when below." />
         </div>
@@ -162,8 +166,9 @@ export function KpiStrip({ portfolio, positions, derivations }: KpiStripProps) {
         <div className="kpi-sub">{zakatSub}</div>
       </div>
 
-      <div className="kpi-cell">
+      <div className="kpi-cell spotlight-card" onMouseMove={handleSpotlightMove}>
         <div className="kpi-label-row">
+          <span className="kpi-dot is-slate" aria-hidden="true" />
           <span>Purification owed</span>
           <InfoBadge formula="Sum of (dividend × non-permissible ratio) across holdings." />
         </div>

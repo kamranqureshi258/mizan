@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { logout } from "./api/auth";
 import { getDerivation, getPortfolio, listPositions, listSnapshots, loadSamplePortfolio, refreshGold } from "./api/client";
 import type { Derivation } from "./api/types";
 import { AddPositionModal } from "./components/AddPositionModal";
@@ -25,6 +26,7 @@ export default function App() {
   const queryClient = useQueryClient();
   const [theme, setTheme] = useState<Theme>(readInitialTheme);
   const [refreshing, setRefreshing] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [loadingSample, setLoadingSample] = useState(false);
   const [receiptTarget, setReceiptTarget] = useState<{ id: string; focusPrice: boolean } | null>(
     null,
@@ -119,6 +121,18 @@ export default function App() {
     }
   }
 
+  async function handleSignOut() {
+    setSigningOut(true);
+    try {
+      await logout();
+      queryClient.clear();
+      window.location.reload();
+    } catch {
+      showToast("Could not sign out");
+      setSigningOut(false);
+    }
+  }
+
   function handleAddPriceShortcut() {
     const firstUnpriced = positions.find((p) => p.price == null);
     if (firstUnpriced) {
@@ -148,9 +162,10 @@ export default function App() {
   }, [positions, derivationQueries]);
 
   return (
-    <div>
+    <div className="app-shell">
       <header className="app-header">
         <div className="header-left">
+          <span className="brand-mark" aria-hidden="true">M</span>
           <span className="wordmark">Mizan</span>
           <button
             type="button"
@@ -164,6 +179,7 @@ export default function App() {
         <div className="header-right">
           {latestSnapshot && (
             <span className="gold-meta">
+              <span className="live-dot" aria-hidden="true" />
               <span className="mono">
                 ${Number(latestSnapshot.gold_price_per_gram).toFixed(2)}/g
               </span>
@@ -176,7 +192,16 @@ export default function App() {
             onClick={handleRefreshGold}
             disabled={refreshing}
           >
-            {refreshing ? "Refreshing…" : "Refresh"}
+            <span
+              className={`btn-icon is-refresh${refreshing ? " is-spinning" : ""}`}
+              aria-hidden="true"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <polyline points="21 3 21 9 15 9" />
+              </svg>
+            </span>
+            <span>{refreshing ? "Refreshing…" : "Refresh"}</span>
           </button>
           <button
             type="button"
@@ -184,7 +209,35 @@ export default function App() {
             onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
             aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
           >
-            {theme === "dark" ? "Light" : "Dark"}
+            <span className="btn-icon is-theme" aria-hidden="true">
+              {theme === "dark" ? (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                </svg>
+              ) : (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                </svg>
+              )}
+            </span>
+            <span>{theme === "dark" ? "Light" : "Dark"}</span>
+          </button>
+          <span className="header-divider" aria-hidden="true" />
+          <button
+            type="button"
+            className="btn btn-ghost btn-signout"
+            onClick={handleSignOut}
+            disabled={signingOut}
+          >
+            <span className="btn-icon is-signout" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+            </span>
+            <span>{signingOut ? "Signing out…" : "Sign out"}</span>
           </button>
         </div>
       </header>

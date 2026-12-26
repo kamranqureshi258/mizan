@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import Decimal from "decimal.js";
 import type { Derivation, Portfolio, Position } from "../api/types";
 import { formatMoney, formatShares } from "../lib/money";
+import { handleSpotlightMove } from "../lib/spotlight";
 
 interface HoldingsTableProps {
   positions: Position[];
@@ -145,7 +146,7 @@ export function HoldingsTable({
   }
 
   return (
-    <section aria-label="Holdings">
+    <section className="holdings-card spotlight-card" onMouseMove={handleSpotlightMove} aria-label="Holdings">
       <div className="table-toolbar">
         <input
           type="search"
@@ -306,7 +307,8 @@ export function HoldingsTable({
                       className="btn btn-ghost row-action-btn"
                       onClick={() => onOpenReceipt(pos.id, false)}
                     >
-                      Receipt →
+                      <span>Receipt</span>
+                      <span className="btn-arrow" aria-hidden="true">→</span>
                     </button>
                   </td>
                 </tr>

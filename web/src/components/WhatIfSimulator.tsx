@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { previewWhatIf } from "../api/client";
 import type { Portfolio, WhatIfResult } from "../api/types";
 import { formatMoney } from "../lib/money";
+import { handleSpotlightMove } from "../lib/spotlight";
 
 interface WhatIfSimulatorProps {
   portfolio: Portfolio | undefined;
@@ -76,7 +77,7 @@ export function WhatIfSimulator({ portfolio, snapshotGoldPrice }: WhatIfSimulato
     breakEvenGold !== null && breakEvenGold >= MIN_GOLD && breakEvenGold <= MAX_GOLD;
 
   return (
-    <section className="surface-card" aria-label="What-if simulator">
+    <section className="surface-card spotlight-card" onMouseMove={handleSpotlightMove} aria-label="What-if simulator">
       <h2 className="card-title">What-if simulator</h2>
       <p className="card-desc">
         Adjust gold price per gram to preview how nisab and zakat respond.
