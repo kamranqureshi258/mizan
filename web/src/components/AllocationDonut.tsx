@@ -9,6 +9,7 @@ interface AllocationDonutProps {
   currency: string | null | undefined;
   onAddPrice: () => void;
   onSelectPosition: (positionId: string) => void;
+  onImport: () => void;
 }
 
 const SEGMENT_COLORS = [
@@ -25,6 +26,7 @@ export function AllocationDonut({
   currency,
   onAddPrice,
   onSelectPosition,
+  onImport,
 }: AllocationDonutProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
@@ -43,7 +45,10 @@ export function AllocationDonut({
   if (priced.length === 0 || total.lte(0)) {
     return (
       <section className="surface-card spotlight-card" onMouseMove={handleSpotlightMove} aria-label="Allocation">
-        <h2 className="card-title">Allocation</h2>
+        <div className="table-toolbar">
+          <h2 className="card-title">Allocation</h2>
+          <button type="button" className="btn btn-secondary" onClick={onImport}>Import CSV</button>
+        </div>
         <div className="donut-empty">
           <p className="card-desc">No priced holdings yet</p>
           <button type="button" className="btn btn-secondary" onClick={onAddPrice}>
@@ -68,7 +73,10 @@ export function AllocationDonut({
 
   return (
     <section className="surface-card spotlight-card" onMouseMove={handleSpotlightMove} aria-label="Allocation">
-      <h2 className="card-title">Allocation</h2>
+      <div className="table-toolbar">
+        <h2 className="card-title">Allocation</h2>
+        <button type="button" className="btn btn-secondary" onClick={onImport}>Import CSV</button>
+      </div>
       <p className="card-desc">Hover to inspect · click to open receipt.</p>
 
       <div className="donut-layout">

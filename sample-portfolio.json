@@ -1,0 +1,7 @@
+[
+  { "ticker": "AAPL", "shares": "10", "currency": "USD" },
+  { "ticker": "MSFT", "shares": "5", "currency": "USD" },
+  { "ticker": "NVDA", "shares": "12", "currency": "USD" },
+  { "ticker": "GOOGL", "shares": "8", "currency": "USD" },
+  { "ticker": "TSLA", "shares": "3", "currency": "USD" }
+]

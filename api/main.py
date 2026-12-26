@@ -16,7 +16,7 @@ from api.snapshots_router import router as snapshots_router
 from api.whatif_router import router as whatif_router
 from db.models import Base, User, engine, ensure_schema, get_db
 
-APP_VERSION = "0.9.1"
+APP_VERSION = "0.9.2"
 
 
 @asynccontextmanager

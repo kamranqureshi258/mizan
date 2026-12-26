@@ -4,6 +4,7 @@ import { logout } from "./api/auth";
 import { getDerivation, getPortfolio, listPositions, listSnapshots, loadSamplePortfolio, refreshGold } from "./api/client";
 import type { Derivation } from "./api/types";
 import { AddPositionModal } from "./components/AddPositionModal";
+import { CsvImportModal } from "./components/CsvImportModal";
 import { AllocationDonut } from "./components/AllocationDonut";
 import { CommandPalette } from "./components/CommandPalette";
 import { HoldingsTable } from "./components/HoldingsTable";
@@ -32,6 +33,7 @@ export default function App() {
     null,
   );
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [csvModalOpen, setCsvModalOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -275,6 +277,7 @@ export default function App() {
             snapshotGoldPrice={latestSnapshot?.gold_price_per_gram ?? null}
           />
           <AllocationDonut
+            onImport={() => setCsvModalOpen(true)}
             positions={positions}
             currency={portfolio?.currency}
             onAddPrice={handleAddPriceShortcut}
@@ -301,6 +304,13 @@ export default function App() {
         <AddPositionModal
           existingCurrency={positions[0]?.currency ?? portfolio?.currency ?? null}
           onClose={() => setAddModalOpen(false)}
+        />
+      )}
+
+      {csvModalOpen && (
+        <CsvImportModal
+          existingCurrency={positions[0]?.currency ?? portfolio?.currency ?? null}
+          onClose={() => setCsvModalOpen(false)}
         />
       )}
 
