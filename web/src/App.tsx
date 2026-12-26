@@ -121,15 +121,16 @@ export default function App() {
     }
   }
 
-  async function handleSignOut() {
+    async function handleSignOut() {
+    if (signingOut) return;
     setSigningOut(true);
     try {
       await logout();
-      queryClient.clear();
-      window.location.reload();
     } catch {
-      showToast("Could not sign out");
-      setSigningOut(false);
+      // clear local state even if the request fails
+    } finally {
+      queryClient.clear();
+      window.location.assign("/ledger");
     }
   }
 
